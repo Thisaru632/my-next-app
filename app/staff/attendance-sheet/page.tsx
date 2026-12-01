@@ -807,6 +807,20 @@ export default function AttendanceSheetPage() {
     const [monthlyRecords, setMonthlyRecords] = useState<MonthlyAttendanceRecord[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [pendingSearch, setPendingSearch] = useState('');
+    const [pendingStartDate, setPendingStartDate] = useState(() => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        return `${y}-${m}-01`;
+    });
+    const [pendingEndDate, setPendingEndDate] = useState(() => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const lastDay = String(new Date(y, now.getMonth() + 1, 0).getDate()).padStart(2, '0');
+        return `${y}-${m}-${lastDay}`;
+    });
     const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
     const monthOptions = React.useMemo(() => getMonthOptions(), []);
     const [selectedDailyDate, setSelectedDailyDate] = useState(() => {
@@ -1519,6 +1533,129 @@ export default function AttendanceSheetPage() {
 
         return stats;
     }, [dailyDisplayRecords]);
+
+    // All approval-pending records (>19h and not yet approved by Super Admin) across all dates
+    const pendingApprovalData = React.useMemo(() => {
+        const grouped = new Map<string, AttendanceRecord[]>();
+
+        records.forEach(r => {
+            if (!r.clockInTime || r.clockInTime === '-' || r.status === 'Not Clocked In' || r.status === 'Leave') {
+                return;
+            }
+            const dateKey = (r.clockInDate && r.clockInDate !== '-' ? r.clockInDate : r.date || '').trim();
+            if (!dateKey) return;
+
+            const rENo = (r.eNo || '').toLowerCase().trim();
+            const rEmail = (r.email || '').toLowerCase().trim();
+            const rName = (r.name || '').toLowerCase().trim();
+
+            const matchedStaff = allStaffList.find(s => {
+                const sENo = (s.eNo || '').toLowerCase().trim();
+                const sEmail = (s.email || '').toLowerCase().trim();
+                const sName = (s.name || '').toLowerCase().trim();
+                return (sENo && sENo !== 'n/a' && rENo === sENo) ||
+                    (sEmail && rEmail === sEmail) ||
+                    (sName && rName === sName);
+            });
+
+            const resolvedENo = (r.eNo && r.eNo !== 'N/A' && !r.eNo.includes('@')) ? r.eNo : (matchedStaff?.eNo || r.eNo || 'N/A');
+            const resolvedEmail = r.email || matchedStaff?.email || '';
+            const resolvedName = r.name || matchedStaff?.name || 'Staff Member';
+            const resolvedAvatar = r.avatar || matchedStaff?.avatar || '';
+
+            const userKey = (resolvedENo && resolvedENo !== 'N/A' && !resolvedENo.includes('@') ? resolvedENo : resolvedEmail || resolvedName || r.id).toLowerCase().trim();
+            const mapKey = `${userKey}_${dateKey}`;
+
+            if (!grouped.has(mapKey)) {
+                grouped.set(mapKey, []);
+            }
+            grouped.get(mapKey)!.push({
+                ...r,
+                eNo: resolvedENo,
+                email: resolvedEmail,
+                name: resolvedName,
+                avatar: resolvedAvatar,
+            });
+        });
+
+        const pendingList: AttendanceRecord[] = [];
+        const statsMap = new Map<string, { totalMinutes: number; sessionCount: number; hasActiveSession: boolean }>();
+
+        grouped.forEach((groupLogs, mapKey) => {
+            groupLogs.sort((a, b) => time12To24(a.clockInTime).localeCompare(time12To24(b.clockInTime)));
+
+            let totalMinutes = 0;
+            let hasActiveSession = false;
+            groupLogs.forEach(s => {
+                totalMinutes += getSessionMinutes(s.clockInTime, s.clockOutTime, s.clockInDate || s.date, s.clockOutDate);
+                if (s.clockOutTime === 'Active Session' || (!s.clockOutTime && s.status === 'Clocked In')) {
+                    hasActiveSession = true;
+                }
+            });
+
+            const isAnyApproved = groupLogs.some(l => !!l.approvedBySuperAdmin);
+            if (totalMinutes > 1140 && !isAnyApproved) {
+                statsMap.set(mapKey, {
+                    totalMinutes,
+                    sessionCount: groupLogs.length,
+                    hasActiveSession,
+                });
+
+                if (groupLogs.length === 1) {
+                    const log = groupLogs[0];
+                    pendingList.push({
+                        ...log,
+                        approvedBySuperAdmin: false,
+                    });
+                } else {
+                    const firstSession = groupLogs[0];
+                    const lastSession = groupLogs[groupLogs.length - 1];
+                    const overallStatus = hasActiveSession ? 'Clocked In' : 'Clocked Out';
+                    pendingList.push({
+                        ...firstSession,
+                        id: `pending_group_${mapKey}`,
+                        clockInDate: firstSession.clockInDate || firstSession.date,
+                        clockInTime: firstSession.clockInTime,
+                        clockInLocation: firstSession.clockInLocation,
+                        clockOutDate: lastSession.clockOutDate || lastSession.date,
+                        clockOutTime: lastSession.clockOutTime,
+                        clockOutLocation: lastSession.clockOutLocation,
+                        status: overallStatus as any,
+                        sessions: groupLogs,
+                        approvedBySuperAdmin: false,
+                    });
+                }
+            }
+        });
+
+        pendingList.sort((a, b) => {
+            const dateA = a.clockInDate && a.clockInDate !== '-' ? a.clockInDate : a.date || '';
+            const dateB = b.clockInDate && b.clockInDate !== '-' ? b.clockInDate : b.date || '';
+            if (dateA !== dateB) return dateB.localeCompare(dateA);
+            return compareENo(a.eNo, b.eNo);
+        });
+
+        const q = pendingSearch.toLowerCase().trim();
+        const filtered = pendingList.filter(r => {
+            const rowDate = (r.clockInDate && r.clockInDate !== '-' ? r.clockInDate : r.date || '').slice(0, 10);
+            if (pendingStartDate && (!rowDate || rowDate < pendingStartDate)) return false;
+            if (pendingEndDate && (!rowDate || rowDate > pendingEndDate)) return false;
+            if (q) {
+                const matchesSearch = r.name.toLowerCase().includes(q) ||
+                    r.email.toLowerCase().includes(q) ||
+                    r.eNo.toLowerCase().includes(q) ||
+                    (r.clockInDate || r.date || '').toLowerCase().includes(q);
+                if (!matchesSearch) return false;
+            }
+            return true;
+        });
+
+        return {
+            records: filtered,
+            totalCount: pendingList.length,
+            statsMap,
+        };
+    }, [records, allStaffList, pendingSearch, pendingStartDate, pendingEndDate]);
 
     const userLogsStatsMap = React.useMemo(() => {
         const stats = new Map<string, { totalMinutes: number; sessionCount: number; hasActiveSession: boolean }>();
@@ -2660,6 +2797,31 @@ export default function AttendanceSheetPage() {
                     >
                         <Tab icon={<CalendarIcon sx={{ fontSize: 18, mr: 1 }} />} iconPosition="start" label="Daily Staff Attendance" />
                         <Tab icon={<ShowChartIcon sx={{ fontSize: 18, mr: 1 }} />} iconPosition="start" label={isSasanka ? "Call Center Monthly Attendance" : "User Wise Monthly Attendance"} />
+                        <Tab
+                            icon={<WarningAmberIcon sx={{ fontSize: 18, mr: 1, color: '#d97706' }} />}
+                            iconPosition="start"
+                            label={
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <span>Pending Approvals</span>
+                                    {pendingApprovalData.totalCount > 0 && (
+                                        <Chip
+                                            label={pendingApprovalData.totalCount}
+                                            size="small"
+                                            sx={{
+                                                height: 20,
+                                                minWidth: 20,
+                                                fontSize: '0.72rem',
+                                                fontWeight: 800,
+                                                bgcolor: '#fef3c7',
+                                                color: '#b45309',
+                                                border: '1px solid #fcd34d',
+                                                '& .MuiChip-label': { px: 0.75 },
+                                            }}
+                                        />
+                                    )}
+                                </Box>
+                            }
+                        />
                     </Tabs>
                 </Paper>
             )}
@@ -3775,6 +3937,408 @@ export default function AttendanceSheetPage() {
                         )}
                     </Paper>
                 </>
+            )}
+
+            {/* Tab 2: Pending Approvals */}
+            {(isSuperAdmin || isSasanka) && tabValue === 2 && (
+                <Paper
+                    elevation={0}
+                    sx={{
+                        background: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05)',
+                    }}
+                >
+                    {/* Header & Search Bar */}
+                    <Box
+                        sx={{
+                            p: 3,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: 2,
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <Typography variant="h6" fontWeight="bold">
+                                Pending Approvals
+                            </Typography>
+                            <Chip
+                                label={`${pendingApprovalData.records.length} Pending`}
+                                size="small"
+                                sx={{
+                                    backgroundColor: pendingApprovalData.records.length > 0 ? '#fef3c7' : '#f1f5f9',
+                                    color: pendingApprovalData.records.length > 0 ? '#b45309' : '#64748b',
+                                    border: '1px solid',
+                                    borderColor: pendingApprovalData.records.length > 0 ? '#fcd34d' : '#e2e8f0',
+                                    fontWeight: 700,
+                                    fontSize: '0.75rem',
+                                }}
+                            />
+                        </Box>
+
+                        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <TextField
+                                label="From Date"
+                                type="date"
+                                size="small"
+                                value={pendingStartDate}
+                                onChange={(e) => setPendingStartDate(e.target.value)}
+                                InputLabelProps={{ shrink: true }}
+                                sx={{
+                                    width: { xs: '100%', sm: 160 },
+                                    '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                                }}
+                            />
+                            <TextField
+                                label="To Date"
+                                type="date"
+                                size="small"
+                                value={pendingEndDate}
+                                onChange={(e) => setPendingEndDate(e.target.value)}
+                                InputLabelProps={{ shrink: true }}
+                                inputProps={{ min: pendingStartDate || undefined }}
+                                sx={{
+                                    width: { xs: '100%', sm: 160 },
+                                    '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                                }}
+                            />
+                            {(pendingStartDate || pendingEndDate) && (
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => {
+                                        setPendingStartDate('');
+                                        setPendingEndDate('');
+                                    }}
+                                    sx={{
+                                        borderRadius: 2,
+                                        textTransform: 'none',
+                                        fontWeight: 600,
+                                        height: 40,
+                                    }}
+                                >
+                                    Clear Dates
+                                </Button>
+                            )}
+                            <TextField
+                                size="small"
+                                placeholder="Search by name, E NO, or date..."
+                                value={pendingSearch}
+                                onChange={(e) => setPendingSearch(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{
+                                    minWidth: { xs: '100%', sm: 240 },
+                                    '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                                }}
+                            />
+                        </Box>
+                    </Box>
+
+                    {/* Notice */}
+                    <Box sx={{ px: 3, pb: 2 }}>
+                        <Alert
+                            severity="warning"
+                            icon={<WarningAmberIcon fontSize="inherit" />}
+                            sx={{
+                                borderRadius: 2,
+                                py: 0.5,
+                                fontSize: '0.82rem',
+                            }}
+                        >
+                            <strong>Notice:</strong> Attendance records with daily worked hours exceeding 19 hours require approval from the Super Admin before hours are considered valid.
+                        </Alert>
+                    </Box>
+
+                    <Divider />
+
+                    {loading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+                            <CircularProgress sx={{ color: '#3b82f6' }} />
+                        </Box>
+                    ) : (
+                        <TableContainer sx={{ px: 1, overflowX: 'auto' }}>
+                            <Table size="small" sx={{ minWidth: 650 }}>
+                                <TableHead>
+                                    <TableRow>
+                                        {((isSuperAdmin || isAdmin)
+                                            ? ['E NO', 'Staff Member', 'Clock In Date', 'Clock In', 'Clock Out Date', 'Clock Out', 'Location', 'Hour Count', 'Status', 'Action']
+                                            : ['E NO', 'Staff Member', 'Clock In Date', 'Clock In', 'Clock Out Date', 'Clock Out', 'Location', 'Hour Count', 'Status']
+                                        ).map((h) => (
+                                            <TableCell
+                                                key={h}
+                                                align={h === 'Action' ? 'center' : 'left'}
+                                                sx={{
+                                                    color: 'text.secondary',
+                                                    fontWeight: 700,
+                                                    fontSize: '0.8rem',
+                                                    bgcolor: mode === 'light' ? '#f8fafc' : '#1e293b',
+                                                    whiteSpace: 'nowrap',
+                                                    borderBottom: '2px solid',
+                                                    borderColor: 'divider',
+                                                    py: 1.25,
+                                                    px: 1.5,
+                                                }}
+                                            >
+                                                {h}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {pendingApprovalData.records.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={(isSuperAdmin || isAdmin) ? 10 : 9} align="center" sx={{ color: '#94a3b8', py: 6, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                No approval pending records found.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        pendingApprovalData.records.map((row, idx) => {
+                                            const rowHours = getDailyRowHours(row, pendingApprovalData.statsMap);
+                                            const isMulti = row.sessions && row.sessions.length > 1;
+                                            return (
+                                                <TableRow
+                                                    key={`pending_row_${row.id}_${row.eNo}_${idx}`}
+                                                    hover
+                                                    sx={{
+                                                        '&:nth-of-type(even)': {
+                                                            bgcolor: mode === 'light' ? 'rgba(0,0,0,0.015)' : 'rgba(255,255,255,0.01)',
+                                                        },
+                                                        '&:hover': {
+                                                            bgcolor: mode === 'light' ? 'rgba(37, 99, 235, 0.04) !important' : 'rgba(37, 99, 235, 0.1) !important',
+                                                        },
+                                                        transition: 'background-color 0.15s ease',
+                                                    }}
+                                                >
+                                                    {/* E NO */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                        <Chip
+                                                            label={row.eNo}
+                                                            size="small"
+                                                            sx={{
+                                                                fontWeight: 700,
+                                                                fontSize: '0.72rem',
+                                                                height: 22,
+                                                                bgcolor: mode === 'light' ? '#f1f5f9' : '#334155',
+                                                                color: mode === 'light' ? '#1e293b' : '#f8fafc',
+                                                                borderRadius: '6px',
+                                                            }}
+                                                        />
+                                                    </TableCell>
+
+                                                    {/* Staff Member */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                        <Typography sx={{ fontWeight: 600, fontSize: '0.82rem', color: 'text.primary', whiteSpace: 'nowrap' }}>
+                                                            {row.name}
+                                                        </Typography>
+                                                    </TableCell>
+
+                                                    {/* Clock In Date */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                                                        {isMulti ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                                {row.sessions!.map((s, sIdx) => (
+                                                                    <Typography key={sIdx} sx={{ fontSize: '0.78rem', color: 'text.primary' }}>
+                                                                        {s.clockInDate || s.date || '-'}
+                                                                    </Typography>
+                                                                ))}
+                                                            </Box>
+                                                        ) : (
+                                                            row.clockInDate || row.date || '-'
+                                                        )}
+                                                    </TableCell>
+
+                                                    {/* Clock In */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                                                        {isMulti ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                                {row.sessions!.map((s, sIdx) => (
+                                                                    <Typography key={sIdx} sx={{ fontSize: '0.78rem', fontWeight: 600, color: '#10b981' }}>
+                                                                        {s.clockInTime || '-'}
+                                                                    </Typography>
+                                                                ))}
+                                                            </Box>
+                                                        ) : (
+                                                            <Typography sx={{ fontSize: '0.8rem', fontWeight: 600, color: '#10b981' }}>
+                                                                {row.clockInTime || '-'}
+                                                            </Typography>
+                                                        )}
+                                                    </TableCell>
+
+                                                    {/* Clock Out Date */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                                                        {isMulti ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                                {row.sessions!.map((s, sIdx) => (
+                                                                    <Typography key={sIdx} sx={{ fontSize: '0.78rem', color: 'text.primary' }}>
+                                                                        {s.clockOutDate || '-'}
+                                                                    </Typography>
+                                                                ))}
+                                                            </Box>
+                                                        ) : (
+                                                            row.clockOutDate || '-'
+                                                        )}
+                                                    </TableCell>
+
+                                                    {/* Clock Out */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                                                        {isMulti ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                                {row.sessions!.map((s, sIdx) => (
+                                                                    <Typography
+                                                                        key={sIdx}
+                                                                        sx={{
+                                                                            fontSize: '0.78rem',
+                                                                            fontWeight: 600,
+                                                                            color: (!s.clockOutTime || s.clockOutTime === 'Active Session') ? '#3b82f6' : 'text.primary',
+                                                                        }}
+                                                                    >
+                                                                        {s.clockOutTime || 'Active Session'}
+                                                                    </Typography>
+                                                                ))}
+                                                            </Box>
+                                                        ) : (
+                                                            <Typography
+                                                                sx={{
+                                                                    fontSize: '0.8rem',
+                                                                    fontWeight: 600,
+                                                                    color: (!row.clockOutTime || row.clockOutTime === 'Active Session') ? '#3b82f6' : 'text.primary',
+                                                                }}
+                                                            >
+                                                                {row.clockOutTime || 'Active Session'}
+                                                            </Typography>
+                                                        )}
+                                                    </TableCell>
+
+                                                    {/* Location */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', fontSize: '0.78rem', maxWidth: 200 }}>
+                                                        {row.clockInLocation ? (
+                                                            <Tooltip title={row.clockInLocation}>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, color: '#10b981' }}>
+                                                                    <LocationIcon sx={{ fontSize: 13 }} />
+                                                                    <Typography noWrap sx={{ fontSize: '0.75rem', maxWidth: 160 }}>
+                                                                        In: {formatShortLocation(row.clockInLocation)}
+                                                                    </Typography>
+                                                                </Box>
+                                                            </Tooltip>
+                                                        ) : (
+                                                            <Typography sx={{ fontSize: '0.75rem', color: 'text.disabled', fontStyle: 'italic' }}>
+                                                                Not Recorded
+                                                            </Typography>
+                                                        )}
+                                                    </TableCell>
+
+                                                    {/* Hour Count */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', whiteSpace: 'nowrap' }}>
+                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+                                                            <Typography sx={{ fontWeight: 700, fontSize: '0.82rem', color: '#d97706' }}>
+                                                                {rowHours.dayTotalHrs}
+                                                            </Typography>
+                                                            {isMulti && (
+                                                                <Typography sx={{ fontSize: '0.68rem', color: 'text.secondary' }}>
+                                                                    ({row.sessions!.length} sessions)
+                                                                </Typography>
+                                                            )}
+                                                        </Box>
+                                                    </TableCell>
+
+                                                    {/* Status */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', whiteSpace: 'nowrap' }}>
+                                                        <Chip
+                                                            icon={<WarningAmberIcon sx={{ fontSize: '14px !important', color: '#b45309 !important' }} />}
+                                                            label="Pending Super Admin Approval (>19h)"
+                                                            size="small"
+                                                            sx={{
+                                                                backgroundColor: '#fef3c7',
+                                                                color: '#b45309',
+                                                                border: '1px solid #fcd34d',
+                                                                fontWeight: 700,
+                                                                fontSize: '0.7rem',
+                                                                height: 24,
+                                                            }}
+                                                        />
+                                                    </TableCell>
+
+                                                    {/* Action */}
+                                                    {(isSuperAdmin || isAdmin) && (
+                                                        <TableCell align="center" sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', whiteSpace: 'nowrap' }}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.6 }}>
+                                                                {isSuperAdmin && (
+                                                                    <Tooltip title="Approve Worked Hours (>19h)">
+                                                                        <Button
+                                                                            size="small"
+                                                                            variant="contained"
+                                                                            disabled={approvingId === row.id}
+                                                                            onClick={() => handleApproveRecord(row)}
+                                                                            sx={{
+                                                                                textTransform: 'none',
+                                                                                fontSize: '0.72rem',
+                                                                                fontWeight: 700,
+                                                                                borderRadius: 1.5,
+                                                                                py: 0.3,
+                                                                                px: 1,
+                                                                                minWidth: 'auto',
+                                                                                boxShadow: 'none',
+                                                                                bgcolor: '#16a34a',
+                                                                                color: '#ffffff',
+                                                                                '&:hover': { bgcolor: '#15803d' },
+                                                                            }}
+                                                                            startIcon={<CheckCircleIcon sx={{ fontSize: '14px !important' }} />}
+                                                                        >
+                                                                            {approvingId === row.id ? 'Approving...' : 'Approve'}
+                                                                        </Button>
+                                                                    </Tooltip>
+                                                                )}
+                                                                <Tooltip title={isMulti ? "Edit Attendance Sessions" : "Edit Attendance Record"}>
+                                                                    <IconButton
+                                                                        size="small"
+                                                                        color="primary"
+                                                                        onClick={() => handleOpenEdit(row)}
+                                                                        sx={{
+                                                                            borderRadius: 1.5,
+                                                                            '&:hover': { backgroundColor: 'rgba(59, 130, 246, 0.1)' },
+                                                                        }}
+                                                                    >
+                                                                        <EditIcon fontSize="small" />
+                                                                    </IconButton>
+                                                                </Tooltip>
+                                                                {isSuperAdmin && (
+                                                                    <Tooltip title="Delete Attendance Record">
+                                                                        <IconButton
+                                                                            size="small"
+                                                                            color="error"
+                                                                            onClick={() => handleOpenDelete(row)}
+                                                                            sx={{
+                                                                                borderRadius: 1.5,
+                                                                                '&:hover': { backgroundColor: 'rgba(239, 68, 68, 0.1)' },
+                                                                            }}
+                                                                        >
+                                                                            <DeleteIcon fontSize="small" />
+                                                                        </IconButton>
+                                                                    </Tooltip>
+                                                                )}
+                                                            </Box>
+                                                        </TableCell>
+                                                    )}
+                                                </TableRow>
+                                            );
+                                        })
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    )}
+                </Paper>
             )}
 
             {/* View User Monthly Clock In/Out Logs Dialog */}
