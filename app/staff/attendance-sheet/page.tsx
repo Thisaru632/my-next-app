@@ -98,7 +98,7 @@ interface MonthlyAttendanceRecord {
 const parseHoursToMinutes = (str: string | number | undefined | null): number => {
     if (str === undefined || str === null || str === '0 hrs' || str === '0' || str === '-' || str === '') return 0;
     if (typeof str === 'number') return Math.round(str * 60);
-    
+
     const raw = String(str).trim();
     if (!isNaN(Number(raw))) return Math.round(Number(raw) * 60);
 
@@ -141,18 +141,18 @@ const calculateActualOtOrLoss = (otHours: string | number | undefined, lessHours
     const otMins = parseHoursToMinutes(otHours);
     const lessMins = parseHoursToMinutes(lessHours);
     const netMins = otMins - lessMins;
-    
+
     if (netMins === 0) return '0 hrs';
-    
+
     const absMins = Math.abs(netMins);
     const hrs = Math.floor(absMins / 60);
     const mins = Math.round(absMins % 60);
-    
+
     let res = '';
     if (hrs > 0 && mins > 0) res = `${hrs}h ${mins}m`;
     else if (hrs > 0) res = `${hrs}h`;
     else res = `${mins}m`;
-    
+
     return netMins > 0 ? `+${res}` : `-${res}`;
 };
 
@@ -640,18 +640,18 @@ const matchesStaffEntry = (
 
 // Official Call Center Daily Roster baseline (Mon=0, Tue=1, Wed=2, Thu=3, Fri=4, Sat=5, Sun=6)
 const OFFICIAL_CALL_CENTER_ROSTER: Record<string, { shiftType: string }[]> = {
-    e113: [ { shiftType: 'FullDay' }, { shiftType: 'Morning' }, { shiftType: 'FullDay' }, { shiftType: 'Morning' }, { shiftType: 'FullDay' }, { shiftType: 'Morning' }, { shiftType: 'Off' } ],
-    e129: [ { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Evening' }, { shiftType: 'Morning' } ],
-    e134: [ { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'FullDay' } ],
-    e114: [ { shiftType: 'Evening' }, { shiftType: 'Morning' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Off' }, { shiftType: 'Evening' } ],
-    e118: [ { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' } ],
-    e139: [ { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' } ],
-    e141: [ { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' } ],
-    e123: [ { shiftType: 'Evening' }, { shiftType: 'Morning' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Off' }, { shiftType: 'Evening' } ],
-    e155: [ { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' } ],
-    e156: [ { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' } ],
-    e158: [ { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Off' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' } ],
-    e157: [ { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' } ],
+    e113: [{ shiftType: 'FullDay' }, { shiftType: 'Morning' }, { shiftType: 'FullDay' }, { shiftType: 'Morning' }, { shiftType: 'FullDay' }, { shiftType: 'Morning' }, { shiftType: 'Off' }],
+    e129: [{ shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Evening' }, { shiftType: 'Morning' }],
+    e134: [{ shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'FullDay' }],
+    e114: [{ shiftType: 'Evening' }, { shiftType: 'Morning' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Off' }, { shiftType: 'Evening' }],
+    e118: [{ shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }],
+    e139: [{ shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }],
+    e141: [{ shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }],
+    e123: [{ shiftType: 'Evening' }, { shiftType: 'Morning' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Off' }, { shiftType: 'Evening' }],
+    e155: [{ shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }],
+    e156: [{ shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }],
+    e158: [{ shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Off' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }, { shiftType: 'Evening' }],
+    e157: [{ shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Off' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }, { shiftType: 'Morning' }],
 };
 
 /**
@@ -690,7 +690,7 @@ export const checkIfUserIsOnLeave = (
                 }
             }
         }
-    } catch (_) {}
+    } catch (_) { }
 
     const isCC = isCallCenterEmployee(eNo, email, name);
 
@@ -710,7 +710,7 @@ export const checkIfUserIsOnLeave = (
                     }
                 }
             }
-        } catch (_) {}
+        } catch (_) { }
 
         // 2. Live Call Center schedules ('staff_callcenter_schedules')
         try {
@@ -726,7 +726,7 @@ export const checkIfUserIsOnLeave = (
                     }
                 }
             }
-        } catch (_) {}
+        } catch (_) { }
 
         // 3. Fallback to Official Call Center Daily Roster baseline
         const ccKey = resolveCallCenterKey(eNo, email, name);
@@ -757,7 +757,7 @@ export const checkIfUserIsOnLeave = (
                     }
                 }
             }
-        } catch (_) {}
+        } catch (_) { }
 
         // 2. Admin staff baseline working schedule:
         // Mon-Fri: Standard Day shift (Working day -> not on leave)
@@ -768,9 +768,167 @@ export const checkIfUserIsOnLeave = (
     }
 };
 
+const MONTHLY_OFF_SNAPSHOT_KEY = 'staff_monthly_off_weekdays_snapshots_v2';
+
 /**
- * Calculates total leave days for a user in a given month (YYYY-MM)
- * by evaluating each individual date against their respective working schedule.
+ * Returns the deletion date ('YYYY-MM-DD') if a staff member was deleted in User Manage,
+ * or null if the staff member is still active.
+ */
+const getDeletedUserDate = (eNo?: string, email?: string, name?: string): string | null => {
+    if (typeof window === 'undefined') return null;
+    try {
+        const raw = localStorage.getItem('staff_deleted_users');
+        if (!raw) return null;
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list) || list.length === 0) return null;
+
+        const cENo = (eNo || '').toLowerCase().trim();
+        const cEmail = (email || '').toLowerCase().trim();
+        const cName = (name || '').toLowerCase().trim();
+
+        const found = list.find((d: any) => {
+            if (!d || !d.deletedAt) return false;
+            const dENo = (d.eNo || '').toLowerCase().trim();
+            const dEmail = (d.email || '').toLowerCase().trim();
+            const dName = (d.name || '').toLowerCase().trim();
+            if (cEmail && dEmail && cEmail === dEmail) return true;
+            if (cENo && cENo !== '0' && cENo !== 'n/a' && dENo === cENo) return true;
+            if (cName && dName && cName === dName) return true;
+            return false;
+        });
+
+        return found ? String(found.deletedAt).slice(0, 10) : null;
+    } catch (_) {
+        return null;
+    }
+};
+
+/**
+ * Determines a staff member's weekly Off weekday(s) (Mon=0 ... Sun=6)
+ * for a specific month (YYYY-MM).
+ * - Past months (< current month) initialize once from the current full 7-day
+ *   Staff Working Schedule (Call Center / Admin) and lock into a per-month
+ *   snapshot so subsequent schedule changes will not alter past months.
+ * - Current/future months read from the live Staff Working Schedule and update
+ *   that month's snapshot.
+ */
+const getUserOffWeekdays = (
+    eNo?: string,
+    email?: string,
+    name?: string,
+    yearMonth?: string
+): Set<number> => {
+    const isCC = isCallCenterEmployee(eNo, email, name);
+    const storageKey = isCC ? 'staff_callcenter_schedules' : 'staff_admin_schedules';
+    const userSnapshotKey = (
+        (eNo && eNo !== 'N/A' && eNo !== '0' && !eNo.includes('@'))
+            ? eNo
+            : (email || name || '')
+    ).toLowerCase().trim();
+
+    const now = new Date();
+    const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const isPastMonth = !!yearMonth && yearMonth < currentYearMonth;
+
+    const loadSnapshots = (): Record<string, Record<string, number[]>> => {
+        try {
+            const raw = typeof window !== 'undefined' ? localStorage.getItem(MONTHLY_OFF_SNAPSHOT_KEY) : null;
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') return parsed;
+            }
+        } catch (_) { }
+        return {};
+    };
+
+    const saveSnapshot = (days: Set<number>) => {
+        if (!yearMonth || !userSnapshotKey || typeof window === 'undefined') return;
+        try {
+            const snapshots = loadSnapshots();
+            if (!snapshots[yearMonth]) snapshots[yearMonth] = {};
+            snapshots[yearMonth][userSnapshotKey] = Array.from(days).sort((a, b) => a - b);
+            localStorage.setItem(MONTHLY_OFF_SNAPSHOT_KEY, JSON.stringify(snapshots));
+        } catch (_) { }
+    };
+
+    // 1. For past months, always use the locked monthly snapshot (or frozen pre-edit baseline) if it exists
+    if (isPastMonth && yearMonth && userSnapshotKey) {
+        const snapshots = loadSnapshots();
+        const saved = snapshots[yearMonth]?.[userSnapshotKey];
+        if (Array.isArray(saved)) {
+            return new Set<number>(saved);
+        }
+        try {
+            const baselineRaw = typeof window !== 'undefined' ? localStorage.getItem('staff_past_months_baseline_off_weekdays') : null;
+            if (baselineRaw) {
+                const baseline = JSON.parse(baselineRaw);
+                if (baseline && Array.isArray(baseline[userSnapshotKey])) {
+                    const baselineSet = new Set<number>(baseline[userSnapshotKey]);
+                    saveSnapshot(baselineSet);
+                    return baselineSet;
+                }
+            }
+        } catch (_) {}
+    }
+
+    // 2. Read the full 7-day weekly Off pattern from the current Staff Working Schedule
+    try {
+        const raw = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
+        if (raw) {
+            const list = JSON.parse(raw);
+            if (Array.isArray(list)) {
+                const userEntries = list.filter(
+                    (s: any) => s && s.date && matchesStaffEntry(s, eNo, email, name)
+                );
+                if (userEntries.length > 0) {
+                    // Keep the latest entry for each weekday (Mon=0 ... Sun=6)
+                    const latestByWeekday = new Map<number, { date: string; shiftType: string }>();
+                    userEntries.forEach((s: any) => {
+                        const d = new Date(s.date + 'T00:00:00');
+                        if (isNaN(d.getTime())) return;
+                        const weekday = (d.getDay() + 6) % 7;
+                        const existing = latestByWeekday.get(weekday);
+                        if (!existing || s.date >= existing.date) {
+                            latestByWeekday.set(weekday, { date: s.date, shiftType: s.shiftType });
+                        }
+                    });
+                    const offDays = new Set<number>();
+                    latestByWeekday.forEach((val, weekday) => {
+                        if (val.shiftType === 'Off') {
+                            offDays.add(weekday);
+                        }
+                    });
+                    saveSnapshot(offDays);
+                    return offDays;
+                }
+            }
+        }
+    } catch (_) { }
+
+    // 3. Fallback to baseline roster / weekend off days
+    if (isCC) {
+        const ccKey = resolveCallCenterKey(eNo, email, name);
+        const offDays = new Set<number>();
+        if (ccKey && OFFICIAL_CALL_CENTER_ROSTER[ccKey]) {
+            OFFICIAL_CALL_CENTER_ROSTER[ccKey].forEach((def, weekday) => {
+                if (def && def.shiftType === 'Off') {
+                    offDays.add(weekday);
+                }
+            });
+        }
+        saveSnapshot(offDays);
+        return offDays;
+    }
+
+    // Admin staff baseline: Saturday (5) and Sunday (6) are Off days
+    const defaultAdminOff = new Set<number>([5, 6]);
+    saveSnapshot(defaultAdminOff);
+    return defaultAdminOff;
+};
+
+/**
+ * Calculates total leave (scheduled off) days for a user in a given month (YYYY-MM)
+ * by counting how many times their scheduled Off weekday(s) occur in that month.
  */
 export const getMonthlyLeaveDaysForUser = (
     eNo?: string,
@@ -785,17 +943,86 @@ export const getMonthlyLeaveDaysForUser = (
     const month = parseInt(monthStr, 10);
     if (isNaN(year) || isNaN(month)) return 0;
 
+    const offWeekdays = getUserOffWeekdays(eNo, email, name, yearMonth);
+    if (offWeekdays.size === 0) return 0;
+
     const daysInMonth = new Date(year, month, 0).getDate();
     let leaveCount = 0;
 
     for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        if (checkIfUserIsOnLeave(eNo, dateStr, email, name)) {
+        const d = new Date(year, month - 1, day);
+        const dayOfWeek = (d.getDay() + 6) % 7; // Mon=0, ..., Sun=6
+        if (offWeekdays.has(dayOfWeek)) {
             leaveCount++;
         }
     }
 
     return leaveCount;
+};
+
+/**
+ * Computes monthly worked/OT/less minutes applying the rule:
+ * Any worked day beyond `requiredWorkingDays` counts ALL of its worked hours
+ * as Extra Hours and 0 as Less Hours.
+ */
+const computeMonthlyExtraDayRule = (
+    userMonthLogs: AttendanceRecord[],
+    requiredWorkingDays: number
+) => {
+    const dailyMap = new Map<string, { mins: number; isApproved: boolean; hasActiveSession: boolean }>();
+
+    userMonthLogs.forEach(log => {
+        if (!log.clockInTime || log.clockInTime === '-' || log.status === 'Not Clocked In' || log.status === 'Leave') {
+            return;
+        }
+        const dateKey = (log.clockInDate && log.clockInDate !== '-' ? log.clockInDate : log.date || '').trim();
+        if (!dateKey) return;
+
+        const mins = getSessionMinutes(log.clockInTime, log.clockOutTime, log.clockInDate || log.date, log.clockOutDate);
+        const isActive = log.clockOutTime === 'Active Session' || (!log.clockOutTime && log.status === 'Clocked In');
+        const prev = dailyMap.get(dateKey) || { mins: 0, isApproved: false, hasActiveSession: false };
+        prev.mins += mins;
+        if (log.approvedBySuperAdmin) prev.isApproved = true;
+        if (isActive) prev.hasActiveSession = true;
+        dailyMap.set(dateKey, prev);
+    });
+
+    const sortedDates = Array.from(dailyMap.keys()).sort((a, b) => a.localeCompare(b));
+    let totalWorkedMins = 0;
+    let totalOtMins = 0;
+    let totalLessMins = 0;
+    let validWorkedDays = 0;
+    const extraWorkedDates = new Set<string>();
+
+    sortedDates.forEach(dateKey => {
+        const dayObj = dailyMap.get(dateKey)!;
+        const dayMins = dayObj.mins;
+        if (dayMins > 1140 && !dayObj.isApproved) return;
+        if (dayMins <= 0) return;
+
+        validWorkedDays += 1;
+        totalWorkedMins += dayMins;
+
+        if (validWorkedDays > requiredWorkingDays) {
+            // Extra working day beyond required working days: all hours count as Extra Hours, no Less Hours
+            extraWorkedDates.add(dateKey);
+            totalOtMins += dayMins;
+        } else {
+            if (dayMins >= 540) {
+                totalOtMins += (dayMins - 540);
+            } else if (!dayObj.hasActiveSession) {
+                totalLessMins += (540 - dayMins);
+            }
+        }
+    });
+
+    return {
+        totalWorkedMins,
+        totalOtMins,
+        totalLessMins,
+        validWorkedDays,
+        extraWorkedDates,
+    };
 };
 
 
@@ -892,9 +1119,9 @@ export default function AttendanceSheetPage() {
                 const uENo = (user.eNo || '').toLowerCase().trim();
 
                 const sasanka = uUsername === 'sasanka' ||
-                                uFullName === 'sasanka' ||
-                                uEmail === 'user05.senucabs@gmail.com' ||
-                                uENo === 'e113';
+                    uFullName === 'sasanka' ||
+                    uEmail === 'user05.senucabs@gmail.com' ||
+                    uENo === 'e113';
                 setIsSasanka(sasanka);
 
                 // Admin users can view must be this daily attendance section, and only admin users can view
@@ -919,7 +1146,7 @@ export default function AttendanceSheetPage() {
         let dailyData: any[] = [];
         try {
             const token = localStorage.getItem('staffToken');
-            
+
             // 1. Fetch Daily Staff Attendance logs (Tab 0: Daily Staff Attendance)
             try {
                 const response = await fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
@@ -943,10 +1170,53 @@ export default function AttendanceSheetPage() {
                 if (monthlyRes.ok) {
                     const monthlyList = await monthlyRes.json();
                     if (Array.isArray(monthlyList) && monthlyList.length > 0) {
-                        const enrichedMonthly = monthlyList.map((m: any) => ({
-                            ...m,
-                            leaves: getMonthlyLeaveDaysForUser(m.eNo, targetMonth, m.email, m.name)
-                        }));
+                        const [yStr, mStr] = targetMonth.split('-');
+                        const yNum = parseInt(yStr, 10);
+                        const mNum = parseInt(mStr, 10);
+                        const daysInTargetMonth = (!isNaN(yNum) && !isNaN(mNum)) ? new Date(yNum, mNum, 0).getDate() : 30;
+                        const monthDailyLogs = dailyData.filter((l: any) => {
+                            const d = (l.clockInDate && l.clockInDate !== '-' ? l.clockInDate : l.date || '').trim();
+                            return d.startsWith(targetMonth);
+                        });
+
+                        const enrichedMonthly = monthlyList.map((m: any) => {
+                            const leaves = getMonthlyLeaveDaysForUser(m.eNo, targetMonth, m.email, m.name);
+                            const requiredWorkingDays = Math.max(0, daysInTargetMonth - leaves);
+
+                            const mENo = (m.eNo || '').toLowerCase().trim();
+                            const mEmail = (m.email || '').toLowerCase().trim();
+                            const mName = (m.name || '').toLowerCase().trim();
+
+                            const userMonthLogs = monthDailyLogs.filter((l: any) => {
+                                const lENo = (l.eNo || '').toLowerCase().trim();
+                                const lEmail = (l.email || '').toLowerCase().trim();
+                                const lName = (l.name || '').toLowerCase().trim();
+                                return (mENo && mENo !== 'n/a' && mENo !== '0' && lENo === mENo) ||
+                                    (mEmail && lEmail === mEmail) ||
+                                    (mName && lName === mName);
+                            });
+
+                            if (userMonthLogs.length > 0) {
+                                const calc = computeMonthlyExtraDayRule(userMonthLogs, requiredWorkingDays);
+                                if (calc.validWorkedDays > requiredWorkingDays) {
+                                    const otStr = formatMinutesToHoursAndMins(calc.totalOtMins);
+                                    const lessStr = formatMinutesToHoursAndMins(calc.totalLessMins);
+                                    return {
+                                        ...m,
+                                        leaves,
+                                        totalHours: formatMinutesToHoursAndMins(calc.totalWorkedMins),
+                                        otHours: otStr,
+                                        lessHours: lessStr,
+                                        actualOtOrLossHours: calculateActualOtOrLoss(otStr, lessStr),
+                                    };
+                                }
+                            }
+
+                            return {
+                                ...m,
+                                leaves,
+                            };
+                        });
                         setMonthlyRecords(enrichedMonthly);
                         monthlyLoaded = true;
                     }
@@ -1059,7 +1329,7 @@ export default function AttendanceSheetPage() {
         try {
             const token = localStorage.getItem('staffToken');
             const targetDate = record.clockInDate && record.clockInDate !== '-' ? record.clockInDate : record.date;
-            
+
             const idsToApprove: string[] = [];
             if (record.sessions && record.sessions.length > 0) {
                 record.sessions.forEach(s => {
@@ -1113,7 +1383,7 @@ export default function AttendanceSheetPage() {
         try {
             const token = localStorage.getItem('staffToken');
             const targetDate = record.clockInDate && record.clockInDate !== '-' ? record.clockInDate : record.date;
-            
+
             const idsToApprove: string[] = [];
             if (record.sessions && record.sessions.length > 0) {
                 record.sessions.forEach(s => {
@@ -1308,15 +1578,24 @@ export default function AttendanceSheetPage() {
             const staffEmail = (staff.email || '').toLowerCase().trim();
             const staffName = (staff.name || '').toLowerCase().trim();
 
+            const deletedAt = getDeletedUserDate(staff.eNo, staff.email, staff.name);
+            if (deletedAt && selectedDailyDate > deletedAt) {
+                return;
+            }
+
             const matchedLogs = logsForSelectedDate.filter(r => {
                 const rENo = (r.eNo || '').toLowerCase().trim();
                 const rEmail = (r.email || '').toLowerCase().trim();
                 const rName = (r.name || '').toLowerCase().trim();
 
                 return (staffENo && staffENo !== 'n/a' && rENo === staffENo) ||
-                       (staffEmail && rEmail === staffEmail) ||
-                       (staffName && rName === staffName);
+                    (staffEmail && rEmail === staffEmail) ||
+                    (staffName && rName === staffName);
             });
+
+            if (deletedAt && selectedDailyDate === deletedAt && matchedLogs.length === 0) {
+                return;
+            }
 
             const isLeave = checkIfUserIsOnLeave(staff.eNo, selectedDailyDate, staff.email, staff.name);
 
@@ -1399,7 +1678,12 @@ export default function AttendanceSheetPage() {
         });
 
         // Group remaining unmatched logs by staff identifier into single rows if multi-session
-        const unmatchedLogs = logsForSelectedDate.filter(log => !matchedLogIds.has(log.id));
+        const unmatchedLogs = logsForSelectedDate.filter(log => {
+            if (matchedLogIds.has(log.id)) return false;
+            const deletedAt = getDeletedUserDate(log.eNo, log.email, log.name);
+            if (deletedAt && selectedDailyDate > deletedAt) return false;
+            return true;
+        });
         const unmatchedMap = new Map<string, AttendanceRecord[]>();
         unmatchedLogs.forEach(log => {
             const key = (log.eNo && log.eNo !== 'N/A' && !log.eNo.includes('@') ? log.eNo : log.email || log.name || log.id).toLowerCase().trim();
@@ -1479,6 +1763,12 @@ export default function AttendanceSheetPage() {
     const filteredMonthlyRecords = React.useMemo(() => {
         return monthlyRecords
             .filter(r => {
+                const deletedAt = getDeletedUserDate(r.eNo, r.email, r.name);
+                if (deletedAt) {
+                    const deletedMonth = deletedAt.slice(0, 7);
+                    if (selectedMonth > deletedMonth) return false;
+                    if (selectedMonth === deletedMonth && (r.daysPresent || 0) === 0) return false;
+                }
                 if (isSasanka && !isCallCenterEmployee(r.eNo, r.email, r.name)) {
                     return false;
                 }
@@ -1489,7 +1779,7 @@ export default function AttendanceSheetPage() {
                 return matchesSearch && matchesUser;
             })
             .sort((a, b) => compareENo(a.eNo, b.eNo));
-    }, [monthlyRecords, search, selectedUserFilter, isSasanka]);
+    }, [monthlyRecords, search, selectedUserFilter, isSasanka, selectedMonth]);
 
     const dailyUserStatsMap = React.useMemo(() => {
         const stats = new Map<string, { totalMinutes: number; sessionCount: number; hasActiveSession: boolean }>();
@@ -1562,6 +1852,9 @@ export default function AttendanceSheetPage() {
             const resolvedEmail = r.email || matchedStaff?.email || '';
             const resolvedName = r.name || matchedStaff?.name || 'Staff Member';
             const resolvedAvatar = r.avatar || matchedStaff?.avatar || '';
+
+            const deletedAt = getDeletedUserDate(resolvedENo, resolvedEmail, resolvedName);
+            if (deletedAt && dateKey.slice(0, 10) > deletedAt) return;
 
             const userKey = (resolvedENo && resolvedENo !== 'N/A' && !resolvedENo.includes('@') ? resolvedENo : resolvedEmail || resolvedName || r.id).toLowerCase().trim();
             const mapKey = `${userKey}_${dateKey}`;
@@ -1707,41 +2000,21 @@ export default function AttendanceSheetPage() {
             ? String(selectedUserLogs.actualOtOrLossHours)
             : calculateActualOtOrLoss(selectedUserLogs?.otHours, selectedUserLogs?.lessHours);
 
+        const [yStr, mStr] = selectedMonth.split('-');
+        const yNum = parseInt(yStr, 10);
+        const mNum = parseInt(mStr, 10);
+        const daysInSelectedMonth = (!isNaN(yNum) && !isNaN(mNum)) ? new Date(yNum, mNum, 0).getDate() : 30;
+        const requiredWorkingDays = Math.max(0, daysInSelectedMonth - baseLeaves);
+        let extraWorkedDates = new Set<string>();
+
         if (userLogs.length > 0) {
-            let totalWorkedMins = 0;
-            let totalOtMins = 0;
-            let totalLessMins = 0;
-            const processedDates = new Set<string>();
+            const calc = computeMonthlyExtraDayRule(userLogs, requiredWorkingDays);
+            extraWorkedDates = calc.extraWorkedDates;
 
-            userLogs.forEach(log => {
-                if (!log.clockInTime || log.clockInTime === '-' || log.status === 'Not Clocked In' || log.status === 'Leave') {
-                    return;
-                }
-                const dateKey = (log.clockInDate && log.clockInDate !== '-' ? log.clockInDate : log.date || '').trim();
-                const userKey = (log.eNo && log.eNo !== 'N/A' && !log.eNo.includes('@') ? log.eNo : log.email || log.name || '').toLowerCase().trim();
-                const mapKey = `${userKey}_${dateKey}`;
-                const userStat = userLogsStatsMap.get(mapKey);
-
-                if (dateKey && !processedDates.has(dateKey)) {
-                    processedDates.add(dateKey);
-                    const dayMins = userStat ? userStat.totalMinutes : getSessionMinutes(log.clockInTime, log.clockOutTime, log.clockInDate || log.date, log.clockOutDate);
-                    const exceeds19h = dayMins > 1140;
-                    const isApproved = !!log.approvedBySuperAdmin;
-                    if (exceeds19h && !isApproved) return;
-
-                    totalWorkedMins += dayMins;
-                    if (dayMins >= 540) {
-                        totalOtMins += (dayMins - 540);
-                    } else if (dayMins > 0 && (!userStat || !userStat.hasActiveSession)) {
-                        totalLessMins += (540 - dayMins);
-                    }
-                }
-            });
-
-            if (totalWorkedMins > 0 || totalOtMins > 0 || totalLessMins > 0) {
-                workedHours = formatMinutesToHoursAndMins(totalWorkedMins);
-                extraHours = formatMinutesToHoursAndMins(totalOtMins);
-                lessHours = formatMinutesToHoursAndMins(totalLessMins);
+            if (calc.totalWorkedMins > 0 || calc.totalOtMins > 0 || calc.totalLessMins > 0) {
+                workedHours = formatMinutesToHoursAndMins(calc.totalWorkedMins);
+                extraHours = formatMinutesToHoursAndMins(calc.totalOtMins);
+                lessHours = formatMinutesToHoursAndMins(calc.totalLessMins);
                 actualOtOrLoss = calculateActualOtOrLoss(extraHours, lessHours);
             }
         }
@@ -1754,8 +2027,9 @@ export default function AttendanceSheetPage() {
             extraHours,
             lessHours,
             actualOtOrLoss,
+            extraWorkedDates,
         };
-    }, [userLogs, selectedUserLogs, userLogsStatsMap]);
+    }, [userLogs, selectedUserLogs, userLogsStatsMap, selectedMonth]);
 
     const clockedInCount = dailyDisplayRecords.filter(r => r.status === 'Clocked In').length;
     const clockedOutCount = dailyDisplayRecords.filter(r => r.status === 'Clocked Out').length;
@@ -3156,7 +3430,7 @@ export default function AttendanceSheetPage() {
                                                                     return (
                                                                         <Box key={s.id || sIdx} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
                                                                             <Typography component="span" sx={{ fontSize: 10, fontWeight: 700, px: 0.6, py: 0.1, bgcolor: '#f1f5f9', color: '#475569', borderRadius: 0.8, border: '1px solid #e2e8f0' }}>
-                                                                            Session {sIdx + 1}
+                                                                                Session {sIdx + 1}
                                                                             </Typography>
                                                                             <Typography component="span" sx={{ fontSize: 13, fontWeight: isActive ? 600 : 400, color: isActive ? '#3b82f6' : 'text.secondary' }}>
                                                                                 {outText}
@@ -3299,80 +3573,97 @@ export default function AttendanceSheetPage() {
                                                                     <Typography
                                                                         variant="caption"
                                                                         sx={{
-                                                                        color: row.status === 'Leave' ? '#b45309' : '#94a3b8',
-                                                                        fontStyle: row.status === 'Leave' ? 'normal' : 'italic',
-                                                                        fontWeight: row.status === 'Leave' ? 600 : 400,
-                                                                    }}
-                                                                >
-                                                                    {row.status === 'Leave' ? 'Scheduled Off Day' : 'Not Recorded'}
-                                                                </Typography>
-                                                            )}
-                                                        </Box>
-                                                    )}
-                                                </TableCell>
+                                                                            color: row.status === 'Leave' ? '#b45309' : '#94a3b8',
+                                                                            fontStyle: row.status === 'Leave' ? 'normal' : 'italic',
+                                                                            fontWeight: row.status === 'Leave' ? 600 : 400,
+                                                                        }}
+                                                                    >
+                                                                        {row.status === 'Leave' ? 'Scheduled Off Day' : 'Not Recorded'}
+                                                                    </Typography>
+                                                                )}
+                                                            </Box>
+                                                        )}
+                                                    </TableCell>
 
-                                                {/* Hour Count, OT Hours, Less Hours */}
-                                                {(() => {
-                                                    const rowHours = getDailyRowHours(row, dailyUserStatsMap);
-                                                    const isZeroOrDash = rowHours.lessHours === '0 hrs' || rowHours.lessHours === '-' || rowHours.lessHours === 'Active Session';
-                                                    return (
-                                                        <>
-                                                            <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: 'text.primary', fontWeight: 600, fontSize: '0.8rem' }}>
-                                                                {rowHours.needsApproval ? (
-                                                                    <Box>
-                                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
-                                                                            <Typography sx={{ fontWeight: 700, fontSize: 13, color: '#dc2626', textDecoration: 'line-through' }}>
-                                                                                {rowHours.dayTotalHrs}
-                                                                            </Typography>
-                                                                            <Chip
-                                                                                label="Invalid (>19h)"
-                                                                                size="small"
-                                                                                sx={{
-                                                                                    height: 18,
-                                                                                    fontSize: '0.65rem',
-                                                                                    fontWeight: 700,
-                                                                                    bgcolor: '#fef2f2',
-                                                                                    color: '#b91c1c',
-                                                                                    border: '1px solid #fecaca',
-                                                                                }}
-                                                                            />
-                                                                        </Box>
-                                                                        <Typography variant="caption" sx={{ color: '#d97706', display: 'block', fontSize: '0.7rem', fontWeight: 600, mt: 0.2 }}>
-                                                                            Pending Super Admin Approval
-                                                                        </Typography>
-                                                                        {row.sessions && row.sessions.length > 1 && (
-                                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2, mt: 0.3 }}>
-                                                                                {row.sessions.map((s, sIdx) => {
-                                                                                    const sHrs = calculateHourCount(s.clockInTime, s.clockOutTime, s.clockInDate || s.date, s.clockOutDate);
-                                                                                    return (
-                                                                                        <Typography key={s.id || sIdx} variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
-                                                                                            <span style={{ fontWeight: 600, color: '#64748b' }}>S{sIdx + 1}:</span> {sHrs}
-                                                                                        </Typography>
-                                                                                    );
-                                                                                })}
+                                                    {/* Hour Count, OT Hours, Less Hours */}
+                                                    {(() => {
+                                                        const rowHours = getDailyRowHours(row, dailyUserStatsMap);
+                                                        const isZeroOrDash = rowHours.lessHours === '0 hrs' || rowHours.lessHours === '-' || rowHours.lessHours === 'Active Session';
+                                                        return (
+                                                            <>
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: 'text.primary', fontWeight: 600, fontSize: '0.8rem' }}>
+                                                                    {rowHours.needsApproval ? (
+                                                                        <Box>
+                                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+                                                                                <Typography sx={{ fontWeight: 700, fontSize: 13, color: '#dc2626', textDecoration: 'line-through' }}>
+                                                                                    {rowHours.dayTotalHrs}
+                                                                                </Typography>
+                                                                                <Chip
+                                                                                    label="Invalid (>19h)"
+                                                                                    size="small"
+                                                                                    sx={{
+                                                                                        height: 18,
+                                                                                        fontSize: '0.65rem',
+                                                                                        fontWeight: 700,
+                                                                                        bgcolor: '#fef2f2',
+                                                                                        color: '#b91c1c',
+                                                                                        border: '1px solid #fecaca',
+                                                                                    }}
+                                                                                />
                                                                             </Box>
-                                                                        )}
-                                                                    </Box>
-                                                                ) : rowHours.exceeds19h && rowHours.isApproved ? (
-                                                                    <Box>
-                                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+                                                                            <Typography variant="caption" sx={{ color: '#d97706', display: 'block', fontSize: '0.7rem', fontWeight: 600, mt: 0.2 }}>
+                                                                                Pending Super Admin Approval
+                                                                            </Typography>
+                                                                            {row.sessions && row.sessions.length > 1 && (
+                                                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2, mt: 0.3 }}>
+                                                                                    {row.sessions.map((s, sIdx) => {
+                                                                                        const sHrs = calculateHourCount(s.clockInTime, s.clockOutTime, s.clockInDate || s.date, s.clockOutDate);
+                                                                                        return (
+                                                                                            <Typography key={s.id || sIdx} variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                                                                                                <span style={{ fontWeight: 600, color: '#64748b' }}>S{sIdx + 1}:</span> {sHrs}
+                                                                                            </Typography>
+                                                                                        );
+                                                                                    })}
+                                                                                </Box>
+                                                                            )}
+                                                                        </Box>
+                                                                    ) : rowHours.exceeds19h && rowHours.isApproved ? (
+                                                                        <Box>
+                                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+                                                                                <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
+                                                                                    {rowHours.dayTotalHrs}
+                                                                                </Typography>
+                                                                                <Chip
+                                                                                    label="Approved (>19h)"
+                                                                                    size="small"
+                                                                                    sx={{
+                                                                                        height: 18,
+                                                                                        fontSize: '0.65rem',
+                                                                                        fontWeight: 700,
+                                                                                        bgcolor: '#ecfdf5',
+                                                                                        color: '#047857',
+                                                                                        border: '1px solid #a7f3d0',
+                                                                                    }}
+                                                                                />
+                                                                            </Box>
+                                                                            {row.sessions && row.sessions.length > 1 && (
+                                                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2, mt: 0.3 }}>
+                                                                                    {row.sessions.map((s, sIdx) => {
+                                                                                        const sHrs = calculateHourCount(s.clockInTime, s.clockOutTime, s.clockInDate || s.date, s.clockOutDate);
+                                                                                        return (
+                                                                                            <Typography key={s.id || sIdx} variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                                                                                                <span style={{ fontWeight: 600, color: '#64748b' }}>S{sIdx + 1}:</span> {sHrs}
+                                                                                            </Typography>
+                                                                                        );
+                                                                                    })}
+                                                                                </Box>
+                                                                            )}
+                                                                        </Box>
+                                                                    ) : row.sessions && row.sessions.length > 1 ? (
+                                                                        <Box>
                                                                             <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                                                                                 {rowHours.dayTotalHrs}
                                                                             </Typography>
-                                                                            <Chip
-                                                                                label="Approved (>19h)"
-                                                                                size="small"
-                                                                                sx={{
-                                                                                    height: 18,
-                                                                                    fontSize: '0.65rem',
-                                                                                    fontWeight: 700,
-                                                                                    bgcolor: '#ecfdf5',
-                                                                                    color: '#047857',
-                                                                                    border: '1px solid #a7f3d0',
-                                                                                }}
-                                                                            />
-                                                                        </Box>
-                                                                        {row.sessions && row.sessions.length > 1 && (
                                                                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2, mt: 0.3 }}>
                                                                                 {row.sessions.map((s, sIdx) => {
                                                                                     const sHrs = calculateHourCount(s.clockInTime, s.clockOutTime, s.clockInDate || s.date, s.clockOutDate);
@@ -3383,133 +3674,116 @@ export default function AttendanceSheetPage() {
                                                                                     );
                                                                                 })}
                                                                             </Box>
-                                                                        )}
-                                                                    </Box>
-                                                                ) : row.sessions && row.sessions.length > 1 ? (
-                                                                    <Box>
-                                                                        <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
-                                                                            {rowHours.dayTotalHrs}
-                                                                        </Typography>
-                                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2, mt: 0.3 }}>
-                                                                            {row.sessions.map((s, sIdx) => {
-                                                                                const sHrs = calculateHourCount(s.clockInTime, s.clockOutTime, s.clockInDate || s.date, s.clockOutDate);
-                                                                                return (
-                                                                                    <Typography key={s.id || sIdx} variant="caption" sx={{ color: 'text.secondary', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
-                                                                                        <span style={{ fontWeight: 600, color: '#64748b' }}>S{sIdx + 1}:</span> {sHrs}
-                                                                                    </Typography>
-                                                                                );
-                                                                            })}
                                                                         </Box>
-                                                                    </Box>
-                                                                ) : (
-                                                                    rowHours.dayTotalHrs
-                                                                )}
-                                                            </TableCell>
+                                                                    ) : (
+                                                                        rowHours.dayTotalHrs
+                                                                    )}
+                                                                </TableCell>
 
-                                                            {/* OT Hours */}
-                                                            <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: rowHours.needsApproval ? '#d97706' : 'text.primary', fontWeight: 600, fontSize: '0.8rem' }}>
-                                                                {rowHours.needsApproval ? (
-                                                                    <Typography component="span" sx={{ fontSize: 12, fontWeight: 700, color: '#d97706' }}>
-                                                                        Pending Approval
-                                                                    </Typography>
-                                                                ) : (
-                                                                    rowHours.otHours
-                                                                )}
-                                                            </TableCell>
+                                                                {/* OT Hours */}
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: rowHours.needsApproval ? '#d97706' : 'text.primary', fontWeight: 600, fontSize: '0.8rem' }}>
+                                                                    {rowHours.needsApproval ? (
+                                                                        <Typography component="span" sx={{ fontSize: 12, fontWeight: 700, color: '#d97706' }}>
+                                                                            Pending Approval
+                                                                        </Typography>
+                                                                    ) : (
+                                                                        rowHours.otHours
+                                                                    )}
+                                                                </TableCell>
 
-                                                            {/* Less Hours */}
-                                                            <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: rowHours.needsApproval ? 'text.secondary' : (!isZeroOrDash ? '#dc2626' : 'text.secondary'), fontWeight: 600, fontSize: '0.8rem' }}>
-                                                                {rowHours.needsApproval ? '-' : rowHours.lessHours}
-                                                            </TableCell>
-                                                        </>
-                                                    );
-                                                })()}
+                                                                {/* Less Hours */}
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: rowHours.needsApproval ? 'text.secondary' : (!isZeroOrDash ? '#dc2626' : 'text.secondary'), fontWeight: 600, fontSize: '0.8rem' }}>
+                                                                    {rowHours.needsApproval ? '-' : rowHours.lessHours}
+                                                                </TableCell>
+                                                            </>
+                                                        );
+                                                    })()}
 
-                                                {/* Status */}
-                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-start' }}>
-                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
-                                                            <Chip
-                                                                label={row.status === 'Leave' ? 'On Leave' : row.status}
-                                                                size="small"
-                                                                icon={row.status === 'Leave' ? <CalendarIcon sx={{ fontSize: '13px !important', color: '#92400e !important' }} /> : undefined}
-                                                                sx={{
-                                                                    backgroundColor: row.status === 'Clocked In'
-                                                                        ? '#dcfce7'
-                                                                        : row.status === 'Clocked Out'
-                                                                        ? '#f1f5f9'
-                                                                        : row.status === 'Leave'
-                                                                        ? '#fef3c7'
-                                                                        : '#fff7ed',
-                                                                    color: row.status === 'Clocked In'
-                                                                        ? '#15803d'
-                                                                        : row.status === 'Clocked Out'
-                                                                        ? '#64748b'
-                                                                        : row.status === 'Leave'
-                                                                        ? '#92400e'
-                                                                        : '#c2410c',
-                                                                    border: row.status === 'Leave' ? '1px solid #fde68a' : undefined,
-                                                                    fontWeight: 700,
-                                                                    fontSize: '0.75rem',
-                                                                }}
-                                                            />
-                                                            {row.sessions && row.sessions.length > 1 && (
+                                                    {/* Status */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-start' }}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
                                                                 <Chip
-                                                                    label={`${row.sessions.length} Sessions`}
+                                                                    label={row.status === 'Leave' ? 'On Leave' : row.status}
                                                                     size="small"
+                                                                    icon={row.status === 'Leave' ? <CalendarIcon sx={{ fontSize: '13px !important', color: '#92400e !important' }} /> : undefined}
                                                                     sx={{
-                                                                        backgroundColor: '#e0e7ff',
-                                                                        color: '#3730a3',
-                                                                        border: '1px solid #c7d2fe',
+                                                                        backgroundColor: row.status === 'Clocked In'
+                                                                            ? '#dcfce7'
+                                                                            : row.status === 'Clocked Out'
+                                                                                ? '#f1f5f9'
+                                                                                : row.status === 'Leave'
+                                                                                    ? '#fef3c7'
+                                                                                    : '#fff7ed',
+                                                                        color: row.status === 'Clocked In'
+                                                                            ? '#15803d'
+                                                                            : row.status === 'Clocked Out'
+                                                                                ? '#64748b'
+                                                                                : row.status === 'Leave'
+                                                                                    ? '#92400e'
+                                                                                    : '#c2410c',
+                                                                        border: row.status === 'Leave' ? '1px solid #fde68a' : undefined,
                                                                         fontWeight: 700,
-                                                                        fontSize: '0.68rem',
-                                                                        height: 20,
+                                                                        fontSize: '0.75rem',
                                                                     }}
                                                                 />
-                                                            )}
-                                                        </Box>
+                                                                {row.sessions && row.sessions.length > 1 && (
+                                                                    <Chip
+                                                                        label={`${row.sessions.length} Sessions`}
+                                                                        size="small"
+                                                                        sx={{
+                                                                            backgroundColor: '#e0e7ff',
+                                                                            color: '#3730a3',
+                                                                            border: '1px solid #c7d2fe',
+                                                                            fontWeight: 700,
+                                                                            fontSize: '0.68rem',
+                                                                            height: 20,
+                                                                        }}
+                                                                    />
+                                                                )}
+                                                            </Box>
 
-                                                        {/* >19h Approval Badges */}
-                                                        {(() => {
-                                                            const rowHours = getDailyRowHours(row, dailyUserStatsMap);
-                                                            if (rowHours.needsApproval) {
-                                                                return (
-                                                                    <Chip
-                                                                        icon={<WarningAmberIcon sx={{ fontSize: '13px !important', color: '#b45309 !important' }} />}
-                                                                        label="Pending Super Admin Approval (>19h)"
-                                                                        size="small"
-                                                                        sx={{
-                                                                            backgroundColor: '#fef3c7',
-                                                                            color: '#92400e',
-                                                                            border: '1px solid #fde68a',
-                                                                            fontWeight: 700,
-                                                                            fontSize: '0.68rem',
-                                                                            height: 22,
-                                                                        }}
-                                                                    />
-                                                                );
-                                                            }
-                                                            if (rowHours.exceeds19h && rowHours.isApproved) {
-                                                                return (
-                                                                    <Chip
-                                                                        icon={<CheckCircleIcon sx={{ fontSize: '13px !important', color: '#15803d !important' }} />}
-                                                                        label="Approved by Super Admin (>19h)"
-                                                                        size="small"
-                                                                        sx={{
-                                                                            backgroundColor: '#dcfce7',
-                                                                            color: '#15803d',
-                                                                            border: '1px solid #86efac',
-                                                                            fontWeight: 700,
-                                                                            fontSize: '0.68rem',
-                                                                            height: 22,
-                                                                        }}
-                                                                    />
-                                                                );
-                                                            }
-                                                            return null;
-                                                        })()}
-                                                    </Box>
-                                                </TableCell>
+                                                            {/* >19h Approval Badges */}
+                                                            {(() => {
+                                                                const rowHours = getDailyRowHours(row, dailyUserStatsMap);
+                                                                if (rowHours.needsApproval) {
+                                                                    return (
+                                                                        <Chip
+                                                                            icon={<WarningAmberIcon sx={{ fontSize: '13px !important', color: '#b45309 !important' }} />}
+                                                                            label="Pending Super Admin Approval (>19h)"
+                                                                            size="small"
+                                                                            sx={{
+                                                                                backgroundColor: '#fef3c7',
+                                                                                color: '#92400e',
+                                                                                border: '1px solid #fde68a',
+                                                                                fontWeight: 700,
+                                                                                fontSize: '0.68rem',
+                                                                                height: 22,
+                                                                            }}
+                                                                        />
+                                                                    );
+                                                                }
+                                                                if (rowHours.exceeds19h && rowHours.isApproved) {
+                                                                    return (
+                                                                        <Chip
+                                                                            icon={<CheckCircleIcon sx={{ fontSize: '13px !important', color: '#15803d !important' }} />}
+                                                                            label="Approved by Super Admin (>19h)"
+                                                                            size="small"
+                                                                            sx={{
+                                                                                backgroundColor: '#dcfce7',
+                                                                                color: '#15803d',
+                                                                                border: '1px solid #86efac',
+                                                                                fontWeight: 700,
+                                                                                fontSize: '0.68rem',
+                                                                                height: 22,
+                                                                            }}
+                                                                        />
+                                                                    );
+                                                                }
+                                                                return null;
+                                                            })()}
+                                                        </Box>
+                                                    </TableCell>
 
                                                     {/* Action - SuperAdmin and Admin Edit, SuperAdmin Only Delete / Approve */}
                                                     {(isSuperAdmin || isAdmin) && (
@@ -3655,10 +3929,10 @@ export default function AttendanceSheetPage() {
                                         {monthlyRecords
                                             .filter(r => !isSasanka || isCallCenterEmployee(r.eNo, r.email, r.name))
                                             .map((r, idx) => (
-                                                 <MenuItem key={`user_filter_${r.id}_${idx}`} value={r.id}>
-                                                     {r.name} ({r.eNo})
-                                                 </MenuItem>
-                                             ))}
+                                                <MenuItem key={`user_filter_${r.id}_${idx}`} value={r.id}>
+                                                    {r.name} ({r.eNo})
+                                                </MenuItem>
+                                            ))}
                                     </Select>
                                 </FormControl>
                             </Grid>
@@ -3731,7 +4005,7 @@ export default function AttendanceSheetPage() {
                                 <Table size="small" sx={{ minWidth: 700 }}>
                                     <TableHead>
                                         <TableRow>
-                                            {['E NO', 'Staff Member', 'Month', 'Days Present', 'Leave Days', 'Total Hours', 'Worked Hours', 'Extra Hours', 'Less Hours', 'Actual OT or Loss Hours', 'Action'].map((h) => (
+                                            {['E NO', 'Staff Member', 'Month', 'Days Present', 'Leave Days', 'Absent Days', 'Extra Days', 'Total Hours', 'Worked Hours', 'Extra Hours', 'Less Hours', 'Actual OT or Loss Hours', 'Action'].map((h) => (
                                                 <TableCell
                                                     key={h}
                                                     align={h === 'Action' ? 'center' : 'left'}
@@ -3755,7 +4029,7 @@ export default function AttendanceSheetPage() {
                                     <TableBody>
                                         {filteredMonthlyRecords.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={11} align="center" sx={{ color: '#94a3b8', py: 6, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                <TableCell colSpan={13} align="center" sx={{ color: '#94a3b8', py: 6, borderBottom: '1px solid', borderColor: 'divider' }}>
                                                     No monthly attendance records found.
                                                 </TableCell>
                                             </TableRow>
@@ -3832,9 +4106,77 @@ export default function AttendanceSheetPage() {
                                                         />
                                                     </TableCell>
 
+                                                    {/* Absent Days & Extra Days (populated on/after month end date) */}
+                                                    {(() => {
+                                                        const [yStr, mStr] = selectedMonth.split('-');
+                                                        const y = parseInt(yStr, 10);
+                                                        const m = parseInt(mStr, 10);
+                                                        const daysInMonth = (!isNaN(y) && !isNaN(m)) ? new Date(y, m, 0).getDate() : 30;
+                                                        const monthEndDateStr = `${y}-${String(m).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+                                                        const now = new Date();
+                                                        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                                                        const isMonthEnded = !isNaN(y) && !isNaN(m) && todayStr >= monthEndDateStr;
+
+                                                        if (!isMonthEnded) {
+                                                            return (
+                                                                <>
+                                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }} />
+                                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }} />
+                                                                </>
+                                                            );
+                                                        }
+
+                                                        const requiredDays = Math.max(0, daysInMonth - (row.leaves || 0));
+                                                        const presentDays = row.daysPresent || 0;
+                                                        const absentDays = presentDays < requiredDays ? requiredDays - presentDays : 0;
+                                                        const extraDays = presentDays > requiredDays ? presentDays - requiredDays : 0;
+
+                                                        return (
+                                                            <>
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                                    <Chip
+                                                                        label={`${absentDays} ${absentDays === 1 ? 'day' : 'days'}`}
+                                                                        size="small"
+                                                                        sx={{
+                                                                            fontWeight: 700,
+                                                                            fontSize: '0.75rem',
+                                                                            backgroundColor: absentDays > 0 ? '#fef2f2' : '#f8fafc',
+                                                                            color: absentDays > 0 ? '#dc2626' : '#64748b',
+                                                                            borderRadius: '6px',
+                                                                            border: '1px solid',
+                                                                            borderColor: absentDays > 0 ? '#fecaca' : '#e2e8f0',
+                                                                        }}
+                                                                    />
+                                                                </TableCell>
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                                    <Chip
+                                                                        label={`${extraDays} ${extraDays === 1 ? 'day' : 'days'}`}
+                                                                        size="small"
+                                                                        sx={{
+                                                                            fontWeight: 700,
+                                                                            fontSize: '0.75rem',
+                                                                            backgroundColor: extraDays > 0 ? '#f0fdf4' : '#f8fafc',
+                                                                            color: extraDays > 0 ? '#15803d' : '#64748b',
+                                                                            borderRadius: '6px',
+                                                                            border: '1px solid',
+                                                                            borderColor: extraDays > 0 ? '#bbf7d0' : '#e2e8f0',
+                                                                        }}
+                                                                    />
+                                                                </TableCell>
+                                                            </>
+                                                        );
+                                                    })()}
+
                                                     {/* Total Hours */}
                                                     <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider', color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem' }}>
-                                                        {typeof row.totalDays === 'number' ? `${row.totalDays * 9} hrs` : '198 hrs'}
+                                                        {(() => {
+                                                            const [yStr, mStr] = selectedMonth.split('-');
+                                                            const y = parseInt(yStr, 10);
+                                                            const m = parseInt(mStr, 10);
+                                                            const daysInMonth = (!isNaN(y) && !isNaN(m)) ? new Date(y, m, 0).getDate() : 30;
+                                                            const totalHrs = Math.max(0, daysInMonth - (row.leaves || 0)) * 9;
+                                                            return `${totalHrs} hrs`;
+                                                        })()}
                                                     </TableCell>
 
                                                     {/* Worked Hours */}
@@ -3861,46 +4203,67 @@ export default function AttendanceSheetPage() {
                                                         />
                                                     </TableCell>
 
-                                                    {/* Less Hours */}
-                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-                                                        <Chip
-                                                            label={typeof row.lessHours === 'string'
-                                                                ? (row.lessHours.includes('h') || row.lessHours.includes('m') || row.lessHours.includes('hrs') ? row.lessHours : `${row.lessHours} hrs`)
-                                                                : `${row.lessHours || '0'} hrs`}
-                                                            size="small"
-                                                            sx={{
-                                                                backgroundColor: '#fef2f2',
-                                                                color: '#dc2626',
-                                                                fontWeight: 700,
-                                                                fontSize: '0.75rem',
-                                                                border: '1px solid #fecaca',
-                                                            }}
-                                                        />
-                                                    </TableCell>
+                                                    {/* Less Hours & Actual OT or Loss Hours */}
+                                                    {(() => {
+                                                        const [yStr, mStr] = selectedMonth.split('-');
+                                                        const y = parseInt(yStr, 10);
+                                                        const m = parseInt(mStr, 10);
+                                                        const daysInMonth = (!isNaN(y) && !isNaN(m)) ? new Date(y, m, 0).getDate() : 30;
+                                                        const monthEndDateStr = `${y}-${String(m).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+                                                        const now = new Date();
+                                                        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                                                        const isMonthEnded = !isNaN(y) && !isNaN(m) && todayStr >= monthEndDateStr;
 
-                                                    {/* Actual OT or Loss Hours */}
-                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-                                                        {(() => {
-                                                            const val = calculateActualOtOrLoss(row.otHours, row.lessHours);
-                                                            const isPositive = val.startsWith('+');
-                                                            const isNegative = val.startsWith('-');
+                                                        const requiredDays = Math.max(0, daysInMonth - (row.leaves || 0));
+                                                        const presentDays = row.daysPresent || 0;
+                                                        const absentDays = isMonthEnded && presentDays < requiredDays ? requiredDays - presentDays : 0;
 
-                                                            return (
-                                                                <Chip
-                                                                    label={val}
-                                                                    size="small"
-                                                                    sx={{
-                                                                        backgroundColor: isPositive ? '#f0fdf4' : isNegative ? '#fff1f2' : '#f8fafc',
-                                                                        color: isPositive ? '#15803d' : isNegative ? '#e11d48' : '#64748b',
-                                                                        fontWeight: 700,
-                                                                        fontSize: '0.75rem',
-                                                                        border: '1px solid',
-                                                                        borderColor: isPositive ? '#bbf7d0' : isNegative ? '#fecdd3' : '#e2e8f0',
-                                                                    }}
-                                                                />
-                                                            );
-                                                        })()}
-                                                    </TableCell>
+                                                        const baseLessLabel = typeof row.lessHours === 'string'
+                                                            ? (row.lessHours.includes('h') || row.lessHours.includes('m') || row.lessHours.includes('hrs') ? row.lessHours : `${row.lessHours} hrs`)
+                                                            : `${row.lessHours || '0'} hrs`;
+                                                        const effectiveLessLabel = absentDays > 0
+                                                            ? formatMinutesToHoursAndMins(parseHoursToMinutes(row.lessHours) + (absentDays * 540))
+                                                            : baseLessLabel;
+
+                                                        const val = calculateActualOtOrLoss(row.otHours, effectiveLessLabel);
+                                                        const isPositive = val.startsWith('+');
+                                                        const isNegative = val.startsWith('-');
+
+                                                        return (
+                                                            <>
+                                                                {/* Less Hours */}
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                                    <Chip
+                                                                        label={effectiveLessLabel}
+                                                                        size="small"
+                                                                        sx={{
+                                                                            backgroundColor: '#fef2f2',
+                                                                            color: '#dc2626',
+                                                                            fontWeight: 700,
+                                                                            fontSize: '0.75rem',
+                                                                            border: '1px solid #fecaca',
+                                                                        }}
+                                                                    />
+                                                                </TableCell>
+
+                                                                {/* Actual OT or Loss Hours */}
+                                                                <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                                    <Chip
+                                                                        label={val}
+                                                                        size="small"
+                                                                        sx={{
+                                                                            backgroundColor: isPositive ? '#f0fdf4' : isNegative ? '#fff1f2' : '#f8fafc',
+                                                                            color: isPositive ? '#15803d' : isNegative ? '#e11d48' : '#64748b',
+                                                                            fontWeight: 700,
+                                                                            fontSize: '0.75rem',
+                                                                            border: '1px solid',
+                                                                            borderColor: isPositive ? '#bbf7d0' : isNegative ? '#fecdd3' : '#e2e8f0',
+                                                                        }}
+                                                                    />
+                                                                </TableCell>
+                                                            </>
+                                                        );
+                                                    })()}
 
                                                     {/* Action */}
                                                     <TableCell align="center" sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -4361,47 +4724,6 @@ export default function AttendanceSheetPage() {
                         Monthly Clock In/Out Records ({selectedUserLogs?.eNo ? `${selectedUserLogs?.eNo} - ` : ''}{selectedUserLogs?.name})
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <Button
-                            variant="contained"
-                            size="small"
-                            disabled={downloadingUserPDF}
-                            startIcon={downloadingUserPDF ? <CircularProgress size={14} sx={{ color: '#ffffff' }} /> : <PictureAsPdfIcon sx={{ fontSize: 16 }} />}
-                            onClick={handleDownloadUserAttendancePDF}
-                            sx={{
-                                borderRadius: '8px',
-                                textTransform: 'none',
-                                fontSize: '0.75rem',
-                                fontWeight: 700,
-                                backgroundColor: '#dc2626',
-                                color: '#ffffff',
-                                '&:hover': {
-                                    backgroundColor: '#b91c1c',
-                                },
-                                boxShadow: '0 1px 3px rgba(220, 38, 38, 0.3)',
-                            }}
-                        >
-                            {downloadingUserPDF ? 'Downloading...' : 'Download PDF'}
-                        </Button>
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
-                            onClick={handleDownloadUserAttendanceSheet}
-                            sx={{
-                                borderRadius: '8px',
-                                textTransform: 'none',
-                                fontSize: '0.75rem',
-                                fontWeight: 600,
-                                borderColor: '#cbd5e1',
-                                color: '#475569',
-                                '&:hover': {
-                                    borderColor: '#94a3b8',
-                                    backgroundColor: '#f1f5f9',
-                                },
-                            }}
-                        >
-                            CSV
-                        </Button>
                         <Chip
                             label={`Leave: ${selectedUserLogs?.leaves || 0} days`}
                             size="small"
@@ -4430,6 +4752,7 @@ export default function AttendanceSheetPage() {
                             <Table size="small" stickyHeader>
                                 <TableHead>
                                     <TableRow>
+                                        <TableCell sx={{ fontWeight: 700 }}>Day</TableCell>
                                         <TableCell sx={{ fontWeight: 700 }}>Clock In Date</TableCell>
                                         <TableCell sx={{ fontWeight: 700 }}>Clock In</TableCell>
                                         <TableCell sx={{ fontWeight: 700 }}>Clock Out Date</TableCell>
@@ -4444,8 +4767,16 @@ export default function AttendanceSheetPage() {
                                 <TableBody>
                                     {userLogs.map((log, idx) => {
                                         const hrs = calculateHourCount(log.clockInTime, log.clockOutTime);
+                                        const clockInDateVal = log.clockInDate || log.date;
+                                        const weekdayName = (() => {
+                                            if (!clockInDateVal || clockInDateVal === '-') return '-';
+                                            const d = new Date(clockInDateVal.slice(0, 10) + 'T00:00:00');
+                                            if (isNaN(d.getTime())) return '-';
+                                            return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()];
+                                        })();
                                         return (
                                             <TableRow key={`user_log_${log.id}_${idx}`} hover>
+                                                <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{weekdayName}</TableCell>
                                                 <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{log.clockInDate || log.date}</TableCell>
                                                 <TableCell sx={{ fontSize: 13, color: '#16a34a', fontWeight: 600 }}>
                                                     {log.clockInTime || '-'}
@@ -4465,7 +4796,13 @@ export default function AttendanceSheetPage() {
                                                 </TableCell>
                                                 {(() => {
                                                     const rowHours = getDailyRowHours(log, userLogsStatsMap);
-                                                    const isZeroOrDash = rowHours.lessHours === '0 hrs' || rowHours.lessHours === '-' || rowHours.lessHours === 'Active Session';
+                                                    const logDateKey = (log.clockInDate && log.clockInDate !== '-' ? log.clockInDate : log.date || '').trim();
+                                                    const isExtraDay = !rowHours.needsApproval && modalSummary.extraWorkedDates.has(logDateKey);
+                                                    const displayOtHours = isExtraDay
+                                                        ? (rowHours.dayTotalHrs === '-' ? '0 hrs' : rowHours.dayTotalHrs)
+                                                        : rowHours.otHours;
+                                                    const displayLessHours = isExtraDay ? '0 hrs' : rowHours.lessHours;
+                                                    const isZeroOrDash = displayLessHours === '0 hrs' || displayLessHours === '-' || displayLessHours === 'Active Session';
                                                     return (
                                                         <>
                                                             <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>
@@ -4483,10 +4820,10 @@ export default function AttendanceSheetPage() {
                                                                 )}
                                                             </TableCell>
                                                             <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>
-                                                                {rowHours.otHours}
+                                                                {displayOtHours}
                                                             </TableCell>
                                                             <TableCell sx={{ fontSize: 13, color: !isZeroOrDash ? '#dc2626' : 'text.secondary', fontWeight: 600 }}>
-                                                                {rowHours.lessHours}
+                                                                {displayLessHours}
                                                             </TableCell>
                                                         </>
                                                     );
@@ -4512,7 +4849,7 @@ export default function AttendanceSheetPage() {
                                     }}
                                 >
                                     <TableRow sx={{ borderTop: (theme) => `2px solid ${theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1'}` }}>
-                                        <TableCell colSpan={5} sx={{ fontWeight: 800, fontSize: 13, color: 'text.primary', py: 1.5 }}>
+                                        <TableCell colSpan={6} sx={{ fontWeight: 800, fontSize: 13, color: 'text.primary', py: 1.5 }}>
                                             Total ({modalSummary.daysPresent} {modalSummary.daysPresent === 1 ? 'day' : 'days'} present / {userLogs.length} records)
                                         </TableCell>
                                         <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#1e40af', py: 1.5 }}>
@@ -4832,7 +5169,7 @@ export default function AttendanceSheetPage() {
                             onClick={(e) => {
                                 try {
                                     (e.target as any).showPicker?.();
-                                } catch (err) {}
+                                } catch (err) { }
                             }}
                             sx={{
                                 '& input::-webkit-calendar-picker-indicator': {
@@ -4861,7 +5198,7 @@ export default function AttendanceSheetPage() {
                             onClick={(e) => {
                                 try {
                                     (e.target as any).showPicker?.();
-                                } catch (err) {}
+                                } catch (err) { }
                             }}
                             sx={{
                                 '& input::-webkit-calendar-picker-indicator': {

@@ -545,13 +545,73 @@ export default function StaffWorkingSchedulePage() {
         setLoading(true);
         try {
             const token = localStorage.getItem('staffToken');
-            const res = await fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+            const [res, usersRes] = await Promise.all([
+                fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
+                fetch(`${API_ENDPOINTS.AUTH}/users`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }).catch(() => null),
+            ]);
+
+            // Load deleted users list from localStorage
+            let deletedUsersList: Array<{ id?: string; eNo?: string; email?: string; name?: string; deletedAt?: string }> = [];
+            try {
+                const rawDeleted = localStorage.getItem('staff_deleted_users');
+                if (rawDeleted) {
+                    const parsed = JSON.parse(rawDeleted);
+                    if (Array.isArray(parsed)) deletedUsersList = parsed;
+                }
+            } catch (_) {}
+
+            // If /users succeeded (SuperAdmin), use it as authoritative active users set
+            let activeUsersList: any[] | null = null;
+            if (usersRes && usersRes.ok) {
+                try {
+                    const usersJson = await usersRes.json();
+                    if (Array.isArray(usersJson)) {
+                        activeUsersList = usersJson.filter((u: any) => u.status !== 'rejected');
+                    }
+                } catch (_) {}
+            }
+
+            const isStaffRemoved = (eNo?: string, email?: string, name?: string): boolean => {
+                const cENo = (eNo || '').toLowerCase().trim();
+                const cEmail = (email || '').toLowerCase().trim();
+                const cName = (name || '').toLowerCase().trim();
+
+                // 1. Explicitly deleted in User Manage
+                const inDeleted = deletedUsersList.some((d) => {
+                    const dENo = (d.eNo || '').toLowerCase().trim();
+                    const dEmail = (d.email || '').toLowerCase().trim();
+                    const dName = (d.name || '').toLowerCase().trim();
+                    if (cEmail && dEmail && cEmail === dEmail) return true;
+                    if (cENo && cENo !== '0' && cENo !== 'n/a' && dENo === cENo) return true;
+                    if (cName && dName && cName === dName) return true;
+                    return false;
+                });
+                if (inDeleted) return true;
+
+                // 2. If active DB user list is available, exclude anyone no longer in DB
+                if (activeUsersList && activeUsersList.length > 0) {
+                    const existsInDb = activeUsersList.some((u: any) => {
+                        const uENo = (u.eNo || '').toLowerCase().trim();
+                        const uEmail = (u.email || '').toLowerCase().trim();
+                        const uName = (u.fullName || u.username || '').toLowerCase().trim();
+                        if (cEmail && uEmail && cEmail === uEmail) return true;
+                        if (cENo && cENo !== '0' && cENo !== 'n/a' && uENo === cENo) return true;
+                        if (cName && uName && cName === uName) return true;
+                        return false;
+                    });
+                    if (!existsInDb) return true;
+                }
+                return false;
+            };
 
             // Initialize staff map with defaults so call center & admin staff are always available
             const staffMap = new Map<string, StaffMember>();
             [...DEFAULT_CALL_CENTER_STAFF, ...DEFAULT_ADMIN_STAFF].forEach((s) => {
+                if (isStaffRemoved(s.eNo, s.email, s.name)) return;
                 const key = s.eNo === '0' ? `${s.eNo}_${s.name.toLowerCase()}` : s.eNo.toLowerCase();
                 staffMap.set(key, s);
             });
@@ -570,12 +630,15 @@ export default function StaffWorkingSchedulePage() {
                         const resolvedName = rosterName || (!isEmail && candidateName
                             ? candidateName
                             : (existing?.name && !existing.name.includes('@') ? existing.name : (candidateName || 'Staff Member')));
+                        const resolvedEmail = item.email || existing?.email || '';
+
+                        if (isStaffRemoved(item.eNo, resolvedEmail, resolvedName)) return;
 
                         staffMap.set(key, {
                             id: item.id || item.staffId || eNo,
                             eNo: item.eNo,
                             name: resolvedName,
-                            email: item.email || existing?.email || '',
+                            email: resolvedEmail,
                             avatar: item.avatar || existing?.avatar || '',
                         });
                     }
@@ -713,8 +776,8 @@ export default function StaffWorkingSchedulePage() {
                 }
             });
 
-            const finalCallCenter = Array.from(callCenterMap.values());
-            const finalAdmin = Array.from(adminMap.values());
+            const finalCallCenter = Array.from(callCenterMap.values()).filter((s) => !isStaffRemoved(s.eNo, s.staffEmail, s.staffName));
+            const finalAdmin = Array.from(adminMap.values()).filter((s) => !isStaffRemoved(s.eNo, s.staffEmail, s.staffName));
 
             localStorage.setItem('staff_callcenter_schedules', JSON.stringify(finalCallCenter));
             localStorage.setItem('staff_admin_schedules', JSON.stringify(finalAdmin));
@@ -784,7 +847,7 @@ export default function StaffWorkingSchedulePage() {
                 }
             });
 
-            const finalFuture = Array.from(futureMap.values());
+            const finalFuture = Array.from(futureMap.values()).filter((s) => !isStaffRemoved(s.eNo, s.staffEmail, s.staffName));
             localStorage.setItem('staff_callcenter_future_schedules', JSON.stringify(finalFuture));
             setCallCenterFutureSchedules(finalFuture);
         } catch (e) {
@@ -1188,6 +1251,7 @@ export default function StaffWorkingSchedulePage() {
                 localStorage.setItem('staff_callcenter_future_schedules', JSON.stringify(updated));
             } else {
                 // Save to Main Live Call Center Schedule
+                snapshotPastMonthsBaselineIfNeeded();
                 const updated = callCenterSchedules.filter(
                     (s) => s.id !== newEntry.id && !(s.eNo.toLowerCase() === formStaffENo.toLowerCase() && s.date === formDate)
                 );
@@ -1197,6 +1261,7 @@ export default function StaffWorkingSchedulePage() {
             }
         } else {
             // Admin Schedule
+            snapshotPastMonthsBaselineIfNeeded();
             const updated = adminSchedules.filter(
                 (s) => s.id !== newEntry.id && !(s.eNo.toLowerCase() === formStaffENo.toLowerCase() && s.date === formDate)
             );
@@ -1205,6 +1270,49 @@ export default function StaffWorkingSchedulePage() {
             localStorage.setItem('staff_admin_schedules', JSON.stringify(updated));
         }
         setDialogOpen(false);
+    };
+
+    // Freeze current weekly Off weekday(s) once before any schedule edit so unopened past months never change
+    const snapshotPastMonthsBaselineIfNeeded = () => {
+        try {
+            if (typeof window === 'undefined') return;
+            if (localStorage.getItem('staff_past_months_baseline_off_weekdays')) return;
+
+            const allEntries = [...callCenterSchedules, ...adminSchedules];
+            const perUser = new Map<string, Map<number, { date: string; shiftType: string }>>();
+
+            allEntries.forEach((s) => {
+                if (!s || !s.date) return;
+                const userKey = (
+                    (s.eNo && s.eNo !== 'N/A' && s.eNo !== '0' && !s.eNo.includes('@'))
+                        ? s.eNo
+                        : (s.staffEmail || s.staffName || '')
+                ).toLowerCase().trim();
+                if (!userKey) return;
+
+                const d = new Date(s.date + 'T00:00:00');
+                if (isNaN(d.getTime())) return;
+                const weekday = (d.getDay() + 6) % 7;
+
+                if (!perUser.has(userKey)) perUser.set(userKey, new Map());
+                const wMap = perUser.get(userKey)!;
+                const existing = wMap.get(weekday);
+                if (!existing || s.date >= existing.date) {
+                    wMap.set(weekday, { date: s.date, shiftType: s.shiftType });
+                }
+            });
+
+            const baseline: Record<string, number[]> = {};
+            perUser.forEach((wMap, userKey) => {
+                const offDays: number[] = [];
+                wMap.forEach((val, weekday) => {
+                    if (val.shiftType === 'Off') offDays.push(weekday);
+                });
+                baseline[userKey] = offDays.sort((a, b) => a - b);
+            });
+
+            localStorage.setItem('staff_past_months_baseline_off_weekdays', JSON.stringify(baseline));
+        } catch (_) {}
     };
 
     const handleDeleteSchedule = (id: string) => {
@@ -1221,11 +1329,13 @@ export default function StaffWorkingSchedulePage() {
                 localStorage.setItem('staff_callcenter_future_schedules', JSON.stringify(updated));
             } else {
                 // Main schedule
+                snapshotPastMonthsBaselineIfNeeded();
                 const updated = callCenterSchedules.filter((s) => s.id !== id);
                 setCallCenterSchedules(updated);
                 localStorage.setItem('staff_callcenter_schedules', JSON.stringify(updated));
             }
         } else {
+            snapshotPastMonthsBaselineIfNeeded();
             const updated = adminSchedules.filter((s) => s.id !== id);
             setAdminSchedules(updated);
             localStorage.setItem('staff_admin_schedules', JSON.stringify(updated));
