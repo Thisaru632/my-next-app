@@ -453,7 +453,7 @@ export default function ViewMyAttendancePage() {
                     },
                     {
                         label: 'Leave Days',
-                        value: `${summary.leaveDays} Days`,
+                        value: '0 Days',
                         color: '#f59e0b',
                         icon: <CalendarIcon />,
                     },

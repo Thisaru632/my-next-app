@@ -386,15 +386,72 @@ const UserManagementPage: React.FC = () => {
         setEditDialog({ open: false, user: null, eNo: '', name: '' });
     };
 
+    const recordDeletedUserAndCleanup = (user: { id?: string; eNo?: string; email?: string; name?: string } | null | undefined) => {
+        if (!user || typeof window === 'undefined') return;
+        try {
+            const now = new Date();
+            const deletedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            const rawDeleted = localStorage.getItem('staff_deleted_users');
+            const deletedList: Array<{ id?: string; eNo?: string; email?: string; name?: string; deletedAt: string }> = rawDeleted ? JSON.parse(rawDeleted) : [];
+
+            const uENo = (user.eNo || '').toLowerCase().trim();
+            const uEmail = (user.email || '').toLowerCase().trim();
+            const uName = (user.name || '').toLowerCase().trim();
+
+            const alreadyExists = deletedList.some((d) =>
+                (user.id && d.id === user.id) ||
+                (uEmail && (d.email || '').toLowerCase().trim() === uEmail) ||
+                (uENo && uENo !== '0' && uENo !== 'n/a' && (d.eNo || '').toLowerCase().trim() === uENo)
+            );
+            if (!alreadyExists) {
+                deletedList.push({
+                    id: user.id,
+                    eNo: user.eNo || '',
+                    email: user.email || '',
+                    name: user.name || '',
+                    deletedAt,
+                });
+                localStorage.setItem('staff_deleted_users', JSON.stringify(deletedList));
+            }
+
+            // Immediately remove deleted user from all Working Schedule localStorage lists
+            const matchesDeleted = (entry: any) => {
+                if (!entry) return false;
+                const eENo = (entry.eNo || '').toLowerCase().trim();
+                const eEmail = (entry.staffEmail || entry.email || '').toLowerCase().trim();
+                const eName = (entry.staffName || entry.name || '').toLowerCase().trim();
+                if (uEmail && eEmail && eEmail === uEmail) return true;
+                if (uENo && uENo !== '0' && uENo !== 'n/a' && eENo === uENo) return true;
+                if (uName && eName && eName === uName) return true;
+                return false;
+            };
+
+            ['staff_callcenter_schedules', 'staff_admin_schedules', 'staff_callcenter_future_schedules'].forEach((key) => {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) {
+                        localStorage.setItem(key, JSON.stringify(arr.filter((item: any) => !matchesDeleted(item))));
+                    }
+                }
+            });
+        } catch (err) {
+            console.error('Error recording deleted user cleanup:', err);
+        }
+    };
+
     const handleDeleteConfirm = async () => {
         if (deleteDialog.user) {
+            const userToDelete = deleteDialog.user;
             try {
                 const token = localStorage.getItem('staffToken');
-                const res = await fetch(`${API_ENDPOINTS.AUTH}/users/${deleteDialog.user.id}`, {
+                const res = await fetch(`${API_ENDPOINTS.AUTH}/users/${userToDelete.id}`, {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (res.ok) {
+                    recordDeletedUserAndCleanup(userToDelete);
                     fetchUsers();
                 }
             } catch (error) {
@@ -543,12 +600,14 @@ const UserManagementPage: React.FC = () => {
 
     const handlePermanentDelete = async (id: string) => {
         try {
+            const targetUser = [...currentUsers, ...newUsers, ...rejectedUsers].find((u) => u.id === id);
             const token = localStorage.getItem('staffToken');
             const res = await fetch(`${API_ENDPOINTS.AUTH}/users/${id}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {
+                recordDeletedUserAndCleanup(targetUser || { id });
                 fetchUsers();
             }
         } catch (error) {
