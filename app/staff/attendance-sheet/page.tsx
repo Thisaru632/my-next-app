@@ -926,6 +926,28 @@ const getUserOffWeekdays = (
     return defaultAdminOff;
 };
 
+// Hardcoded Leave Days for November 2026 (2026-11)
+const NOVEMBER_2026_LEAVE_DAYS_BY_ENO: Record<string, number> = {
+    e111: 9,
+    e113: 5,
+    e114: 4,
+    e118: 5,
+    e120: 5,
+    e123: 4,
+    e128: 5,
+    e134: 4,
+    e139: 4,
+    e141: 4,
+    e150: 9,
+    e152: 5,
+    e155: 4,
+    e156: 5,
+    e157: 4,
+    e158: 4,
+    e159: 5,
+    e160: 5,
+};
+
 /**
  * Calculates total leave (scheduled off) days for a user in a given month (YYYY-MM)
  * by counting how many times their scheduled Off weekday(s) occur in that month.
@@ -937,6 +959,18 @@ export const getMonthlyLeaveDaysForUser = (
     name?: string
 ): number => {
     if (!yearMonth) return 0;
+
+    if (yearMonth === '2026-11') {
+        const cleanENo = (eNo || '').toLowerCase().trim();
+        const cleanName = (name || '').toLowerCase().trim();
+        const cleanEmail = (email || '').toLowerCase().trim();
+        if (cleanENo && cleanENo in NOVEMBER_2026_LEAVE_DAYS_BY_ENO) {
+            return NOVEMBER_2026_LEAVE_DAYS_BY_ENO[cleanENo];
+        }
+        if (cleanName.includes('sampath') || cleanEmail.includes('sampath') || cleanEmail.includes('skaluarachchi')) {
+            return 5;
+        }
+    }
 
     const [yearStr, monthStr] = yearMonth.split('-');
     const year = parseInt(yearStr, 10);
