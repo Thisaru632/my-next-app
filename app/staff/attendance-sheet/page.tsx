@@ -995,6 +995,58 @@ export const getMonthlyLeaveDaysForUser = (
 };
 
 /**
+ * Counts approved leave days from Leave Management ('staff_leave_requests')
+ * for a specific staff member within a given month (YYYY-MM).
+ */
+const getMonthlyApprovedLeavesForUser = (
+    eNo?: string,
+    yearMonth?: string,
+    email?: string,
+    name?: string
+): number => {
+    if (!yearMonth || typeof window === 'undefined') return 0;
+
+    const [yearStr, monthStr] = yearMonth.split('-');
+    const year = parseInt(yearStr, 10);
+    const month = parseInt(monthStr, 10);
+    if (isNaN(year) || isNaN(month)) return 0;
+
+    try {
+        const leaveStr = localStorage.getItem('staff_leave_requests');
+        if (!leaveStr) return 0;
+        const leaveList = JSON.parse(leaveStr);
+        if (!Array.isArray(leaveList)) return 0;
+
+        const approvedForUser = leaveList.filter(
+            (l: any) => l && l.status === 'Approved' && matchesStaffEntry(l, eNo, email, name)
+        );
+        if (approvedForUser.length === 0) return 0;
+
+        const daysInMonth = new Date(year, month, 0).getDate();
+        let count = 0;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const matchingLeave = approvedForUser.find((l: any) => {
+                const from = l.fromDate || '';
+                const to = l.toDate || l.fromDate || '';
+                if (from && to) return dateStr >= from && dateStr <= to;
+                if (from) return dateStr === from;
+                return false;
+            });
+            if (matchingLeave) {
+                const isHalfDay = (matchingLeave.period && matchingLeave.period !== 'Full Day') || matchingLeave.daysCount === 0.5;
+                count += isHalfDay ? 0.5 : 1;
+            }
+        }
+
+        return count;
+    } catch (_) {
+        return 0;
+    }
+};
+
+/**
  * Computes monthly worked/OT/less minutes applying the rule:
  * Any worked day beyond `requiredWorkingDays` counts ALL of its worked hours
  * as Extra Hours and 0 as Less Hours.
@@ -4039,7 +4091,7 @@ export default function AttendanceSheetPage() {
                                 <Table size="small" sx={{ minWidth: 700 }}>
                                     <TableHead>
                                         <TableRow>
-                                            {['E NO', 'Staff Member', 'Month', 'Days Present', 'Leave Days', 'Absent Days', 'Extra Days', 'Total Hours', 'Worked Hours', 'Extra Hours', 'Less Hours', 'Actual OT or Loss Hours', 'Action'].map((h) => (
+                                            {['E NO', 'Staff Member', 'Month', 'Days Present', 'Off Days', 'Approved Leaves', 'Absent Days', 'Extra Days', 'Total Hours', 'Worked Hours', 'Extra Hours', 'Less Hours', 'Actual OT or Loss Hours', 'Action'].map((h) => (
                                                 <TableCell
                                                     key={h}
                                                     align={h === 'Action' ? 'center' : 'left'}
@@ -4063,7 +4115,7 @@ export default function AttendanceSheetPage() {
                                     <TableBody>
                                         {filteredMonthlyRecords.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={13} align="center" sx={{ color: '#94a3b8', py: 6, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                <TableCell colSpan={14} align="center" sx={{ color: '#94a3b8', py: 6, borderBottom: '1px solid', borderColor: 'divider' }}>
                                                     No monthly attendance records found.
                                                 </TableCell>
                                             </TableRow>
@@ -4140,6 +4192,28 @@ export default function AttendanceSheetPage() {
                                                         />
                                                     </TableCell>
 
+                                                    {/* Approved Leaves */}
+                                                    <TableCell sx={{ py: 1.25, px: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+                                                        {(() => {
+                                                            const approvedLeaves = getMonthlyApprovedLeavesForUser(row.eNo, selectedMonth, row.email, row.name);
+                                                            return (
+                                                                <Chip
+                                                                    label={`${approvedLeaves} ${approvedLeaves === 1 ? 'day' : 'days'}`}
+                                                                    size="small"
+                                                                    sx={{
+                                                                        fontWeight: 700,
+                                                                        fontSize: '0.75rem',
+                                                                        backgroundColor: approvedLeaves > 0 ? '#f0fdf4' : '#f8fafc',
+                                                                        color: approvedLeaves > 0 ? '#15803d' : '#64748b',
+                                                                        borderRadius: '6px',
+                                                                        border: '1px solid',
+                                                                        borderColor: approvedLeaves > 0 ? '#bbf7d0' : '#e2e8f0',
+                                                                    }}
+                                                                />
+                                                            );
+                                                        })()}
+                                                    </TableCell>
+
                                                     {/* Absent Days & Extra Days (populated on/after month end date) */}
                                                     {(() => {
                                                         const [yStr, mStr] = selectedMonth.split('-');
@@ -4160,9 +4234,10 @@ export default function AttendanceSheetPage() {
                                                             );
                                                         }
 
+                                                        const approvedLeaves = getMonthlyApprovedLeavesForUser(row.eNo, selectedMonth, row.email, row.name);
                                                         const requiredDays = Math.max(0, daysInMonth - (row.leaves || 0));
                                                         const presentDays = row.daysPresent || 0;
-                                                        const absentDays = presentDays < requiredDays ? requiredDays - presentDays : 0;
+                                                        const absentDays = Math.max(0, (requiredDays - approvedLeaves) - presentDays);
                                                         const extraDays = presentDays > requiredDays ? presentDays - requiredDays : 0;
 
                                                         return (
@@ -4248,15 +4323,16 @@ export default function AttendanceSheetPage() {
                                                         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
                                                         const isMonthEnded = !isNaN(y) && !isNaN(m) && todayStr >= monthEndDateStr;
 
+                                                        const approvedLeaves = getMonthlyApprovedLeavesForUser(row.eNo, selectedMonth, row.email, row.name);
                                                         const requiredDays = Math.max(0, daysInMonth - (row.leaves || 0));
                                                         const presentDays = row.daysPresent || 0;
-                                                        const absentDays = isMonthEnded && presentDays < requiredDays ? requiredDays - presentDays : 0;
+                                                        const absentDays = isMonthEnded ? Math.max(0, (requiredDays - approvedLeaves) - presentDays) : 0;
 
                                                         const baseLessLabel = typeof row.lessHours === 'string'
                                                             ? (row.lessHours.includes('h') || row.lessHours.includes('m') || row.lessHours.includes('hrs') ? row.lessHours : `${row.lessHours} hrs`)
                                                             : `${row.lessHours || '0'} hrs`;
                                                         const effectiveLessLabel = absentDays > 0
-                                                            ? formatMinutesToHoursAndMins(parseHoursToMinutes(row.lessHours) + (absentDays * 540))
+                                                            ? formatMinutesToHoursAndMins(parseHoursToMinutes(row.lessHours) + Math.round(absentDays * 540))
                                                             : baseLessLabel;
 
                                                         const val = calculateActualOtOrLoss(row.otHours, effectiveLessLabel);
