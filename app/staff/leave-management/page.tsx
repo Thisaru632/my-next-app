@@ -144,6 +144,7 @@ export default function LeaveManagementPage() {
     // View Details Dialog
     const [viewDialogOpen, setViewDialogOpen] = useState(false);
     const [viewItem, setViewItem] = useState<LeaveRequest | null>(null);
+    const [viewHrNote, setViewHrNote] = useState('');
 
     // Auth & Current User detection
     useEffect(() => {
@@ -306,27 +307,25 @@ export default function LeaveManagementPage() {
 
     const handleOpenCreateDialog = () => {
         setSelectedRequest(null);
-        const isStaff = currentUser && !currentUser.isAdminUser;
-        setFormStaffENo(isStaff ? (currentUser?.eNo || 'N/A') : (staffList.length > 0 ? staffList[0].eNo : ''));
+        setFormStaffENo(currentUser?.eNo || 'N/A');
         setFormLeaveType('Casual');
         setFormFromDate(formatDateYMD(new Date()));
         setFormToDate(formatDateYMD(new Date()));
         setFormPeriod('Full Day');
         setFormReason('');
-        setFormStatus(isStaff ? 'Pending' : 'Approved');
+        setFormStatus('Pending');
         setFormHrNotes('');
         setDialogOpen(true);
     };
 
     const handleSaveLeave = () => {
-        const isStaff = currentUser && !currentUser.isAdminUser;
-        const staffENo = isStaff ? (currentUser?.eNo || 'N/A') : formStaffENo;
+        const staffENo = currentUser?.eNo || 'N/A';
         const staff = staffList.find((s) => s.eNo.toLowerCase() === staffENo.toLowerCase());
-        const staffName = isStaff ? (currentUser?.name || 'Staff Member') : (staff ? staff.name : staffENo);
-        const staffEmail = isStaff ? (currentUser?.email || '') : (staff ? staff.email : '');
+        const staffName = currentUser?.name || (staff ? staff.name : 'Staff Member');
+        const staffEmail = currentUser?.email || (staff ? staff.email : '');
         const avatar = staff ? staff.avatar : '';
         const days = calculateDays(formFromDate, formToDate, formPeriod);
-        const status = isStaff ? 'Pending' : formStatus;
+        const status: LeaveRequest['status'] = 'Pending';
 
         const newLeave: LeaveRequest = {
             id: selectedRequest ? selectedRequest.id : `leave_${Date.now()}`,
@@ -342,9 +341,9 @@ export default function LeaveManagementPage() {
             reason: formReason,
             appliedDate: selectedRequest ? selectedRequest.appliedDate : formatDateYMD(new Date()),
             status,
-            approvedBy: status === 'Approved' ? (currentUser ? `${currentUser.name} (${currentUser.role})` : 'HR Section') : undefined,
-            approvedAt: status === 'Approved' ? formatDateYMD(new Date()) : undefined,
-            hrNotes: isStaff ? undefined : formHrNotes,
+            approvedBy: undefined,
+            approvedAt: undefined,
+            hrNotes: undefined,
         };
 
         const updated = selectedRequest
@@ -356,26 +355,33 @@ export default function LeaveManagementPage() {
         setDialogOpen(false);
     };
 
-    const handleStatusChange = (id: string, newStatus: 'Approved' | 'Rejected') => {
+    const handleStatusChange = (id: string, newStatus: 'Approved' | 'Rejected', hrNoteOverride?: string) => {
         if (!currentUser?.isAdminUser) {
             alert('Only Admin and Super Admin users are authorized to approve or reject leave requests.');
             return;
         }
 
+        let updatedItem: LeaveRequest | null = null;
         const updated = leaveRequests.map((l) => {
             if (l.id === id) {
-                return {
+                const nextNotes = hrNoteOverride !== undefined ? hrNoteOverride.trim() : l.hrNotes;
+                updatedItem = {
                     ...l,
                     status: newStatus,
+                    hrNotes: nextNotes || undefined,
                     approvedBy: currentUser ? `${currentUser.name} (${currentUser.role})` : 'HR Section',
                     approvedAt: formatDateYMD(new Date()),
                 };
+                return updatedItem;
             }
             return l;
         });
 
         setLeaveRequests(updated);
         localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
+        if (updatedItem && viewItem && viewItem.id === id) {
+            setViewItem(updatedItem);
+        }
     };
 
     const handleDeleteLeave = (id: string) => {
@@ -767,34 +773,12 @@ export default function LeaveManagementPage() {
                                                 </TableCell>
                                                 <TableCell align="center">
                                                     <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
-                                                        {/* Approve & Reject buttons are strictly reserved for Admin & Super Admin users */}
-                                                        {currentUser?.isAdminUser && isPending && (
-                                                            <>
-                                                                <Tooltip title="Approve Leave">
-                                                                    <IconButton
-                                                                        size="small"
-                                                                        onClick={() => handleStatusChange(item.id, 'Approved')}
-                                                                        sx={{ color: '#16a34a' }}
-                                                                    >
-                                                                        <ApproveIcon fontSize="small" />
-                                                                    </IconButton>
-                                                                </Tooltip>
-                                                                <Tooltip title="Reject Leave">
-                                                                    <IconButton
-                                                                        size="small"
-                                                                        onClick={() => handleStatusChange(item.id, 'Rejected')}
-                                                                        sx={{ color: '#dc2626' }}
-                                                                    >
-                                                                        <RejectIcon fontSize="small" />
-                                                                    </IconButton>
-                                                                </Tooltip>
-                                                            </>
-                                                        )}
                                                         <Tooltip title="View Details">
                                                             <IconButton
                                                                 size="small"
                                                                 onClick={() => {
                                                                     setViewItem(item);
+                                                                    setViewHrNote(item.hrNotes || '');
                                                                     setViewDialogOpen(true);
                                                                 }}
                                                                 sx={{ color: '#2563eb' }}
@@ -834,34 +818,17 @@ export default function LeaveManagementPage() {
                 PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
             >
                 <DialogTitle sx={{ fontWeight: 'bold' }}>
-                    {currentUser?.isAdminUser ? 'Log Staff Leave Application' : 'Request Leave Application'}
+                    Request Leave Application
                 </DialogTitle>
                 <DialogContent>
                     <Box sx={{ pt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        {currentUser?.isAdminUser ? (
-                            <FormControl fullWidth size="small">
-                                <InputLabel>Staff Member (E NO)</InputLabel>
-                                <Select
-                                    value={formStaffENo}
-                                    label="Staff Member (E NO)"
-                                    onChange={(e) => setFormStaffENo(e.target.value)}
-                                >
-                                    {staffList.map((s) => (
-                                        <MenuItem key={s.eNo} value={s.eNo}>
-                                            {s.eNo} - {s.name}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                        ) : (
-                            <TextField
-                                fullWidth
-                                size="small"
-                                label="Staff Member"
-                                value={`${currentUser?.name || 'Staff Member'} (${currentUser?.eNo || 'My Account'})`}
-                                disabled
-                            />
-                        )}
+                        <TextField
+                            fullWidth
+                            size="small"
+                            label="Staff Member (E NO)"
+                            value={`${currentUser?.eNo || 'N/A'} - ${currentUser?.name || 'Staff Member'}`}
+                            disabled
+                        />
 
                         <FormControl fullWidth size="small">
                             <InputLabel>Leave Type</InputLabel>
@@ -870,12 +837,8 @@ export default function LeaveManagementPage() {
                                 label="Leave Type"
                                 onChange={(e) => setFormLeaveType(e.target.value as any)}
                             >
-                                <MenuItem value="Annual">Annual Leave</MenuItem>
                                 <MenuItem value="Casual">Casual Leave</MenuItem>
-                                <MenuItem value="Medical">Medical / Sick Leave</MenuItem>
-                                <MenuItem value="Short Leave">Short Leave (Half Day)</MenuItem>
-                                <MenuItem value="Emergency">Emergency Leave</MenuItem>
-                                <MenuItem value="Unpaid">Unpaid Leave</MenuItem>
+                                <MenuItem value="Medical">Medical Leave</MenuItem>
                             </Select>
                         </FormControl>
 
@@ -930,32 +893,6 @@ export default function LeaveManagementPage() {
                             rows={3}
                             required
                         />
-
-                        {currentUser?.isAdminUser && (
-                            <>
-                                <FormControl fullWidth size="small">
-                                    <InputLabel>Status</InputLabel>
-                                    <Select
-                                        value={formStatus}
-                                        label="Status"
-                                        onChange={(e) => setFormStatus(e.target.value as any)}
-                                    >
-                                        <MenuItem value="Approved">Approved Immediately</MenuItem>
-                                        <MenuItem value="Pending">Pending Review</MenuItem>
-                                        <MenuItem value="Rejected">Rejected</MenuItem>
-                                    </Select>
-                                </FormControl>
-
-                                <TextField
-                                    fullWidth
-                                    label="HR Section Notes / Remarks"
-                                    value={formHrNotes}
-                                    onChange={(e) => setFormHrNotes(e.target.value)}
-                                    size="small"
-                                    placeholder="Internal HR remarks (optional)"
-                                />
-                            </>
-                        )}
                     </Box>
                 </DialogContent>
                 <DialogActions sx={{ p: 2, pt: 0 }}>
@@ -965,14 +902,14 @@ export default function LeaveManagementPage() {
                     <Button
                         onClick={handleSaveLeave}
                         variant="contained"
-                        disabled={!formReason.trim() || (currentUser?.isAdminUser && !formStaffENo)}
+                        disabled={!formReason.trim()}
                         sx={{
                             borderRadius: 2,
                             textTransform: 'none',
                             background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
                         }}
                     >
-                        {currentUser?.isAdminUser ? 'Save Leave Record' : 'Submit Leave Request'}
+                        Submit Leave Request
                     </Button>
                 </DialogActions>
             </Dialog>
@@ -1027,14 +964,27 @@ export default function LeaveManagementPage() {
                                     <Typography variant="body2">{viewItem.reason}</Typography>
                                 </Paper>
                             </Box>
-                            {viewItem.hrNotes && (
+                            {currentUser?.isAdminUser ? (
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>HR Notes:</Typography>
+                                    <TextField
+                                        fullWidth
+                                        size="small"
+                                        multiline
+                                        rows={2}
+                                        placeholder="Add HR note / remarks for this employee..."
+                                        value={viewHrNote}
+                                        onChange={(e) => setViewHrNote(e.target.value)}
+                                    />
+                                </Box>
+                            ) : viewItem.hrNotes ? (
                                 <Box>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>HR Notes:</Typography>
                                     <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
                                         <Typography variant="body2">{viewItem.hrNotes}</Typography>
                                     </Paper>
                                 </Box>
-                            )}
+                            ) : null}
                             {viewItem.approvedBy && (
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                                     <Typography variant="caption" color="text.secondary">Processed By:</Typography>
@@ -1044,7 +994,7 @@ export default function LeaveManagementPage() {
                         </Box>
                     )}
                 </DialogContent>
-                <DialogActions sx={{ p: 2, pt: 0, justifyContent: 'space-between' }}>
+                <DialogActions sx={{ p: 2, pt: 0, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
                     {viewItem && currentUser?.isAdminUser && (
                         <Button
                             color="error"
@@ -1054,9 +1004,51 @@ export default function LeaveManagementPage() {
                             Delete
                         </Button>
                     )}
-                    <Button onClick={() => setViewDialogOpen(false)} variant="outlined" sx={{ textTransform: 'none', borderRadius: 2, ml: 'auto' }}>
-                        Close
-                    </Button>
+                    <Box sx={{ display: 'flex', gap: 1, ml: 'auto', flexWrap: 'wrap' }}>
+                        {viewItem && currentUser?.isAdminUser && (
+                            <>
+                                {viewItem.status !== 'Rejected' && (
+                                    <Button
+                                        variant="contained"
+                                        size="small"
+                                        onClick={() => {
+                                            handleStatusChange(viewItem.id, 'Rejected', viewHrNote);
+                                            setViewDialogOpen(false);
+                                        }}
+                                        sx={{
+                                            textTransform: 'none',
+                                            borderRadius: 2,
+                                            bgcolor: '#dc2626',
+                                            '&:hover': { bgcolor: '#b91c1c' },
+                                        }}
+                                    >
+                                        {viewItem.status === 'Approved' ? 'Cancel Approval' : 'Reject'}
+                                    </Button>
+                                )}
+                                {viewItem.status !== 'Approved' && (
+                                    <Button
+                                        variant="contained"
+                                        size="small"
+                                        onClick={() => {
+                                            handleStatusChange(viewItem.id, 'Approved', viewHrNote);
+                                            setViewDialogOpen(false);
+                                        }}
+                                        sx={{
+                                            textTransform: 'none',
+                                            borderRadius: 2,
+                                            bgcolor: '#16a34a',
+                                            '&:hover': { bgcolor: '#15803d' },
+                                        }}
+                                    >
+                                        Approve
+                                    </Button>
+                                )}
+                            </>
+                        )}
+                        <Button onClick={() => setViewDialogOpen(false)} variant="outlined" sx={{ textTransform: 'none', borderRadius: 2 }}>
+                            Close
+                        </Button>
+                    </Box>
                 </DialogActions>
             </Dialog>
         </Box>
