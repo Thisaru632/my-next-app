@@ -138,14 +138,30 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
     };
 
     React.useEffect(() => {
-        fetchPendingCount();
-        fetchUnpickedCount();
-        const interval = setInterval(() => {
-            fetchPendingCount();
-            fetchUnpickedCount();
-        }, 60000);
-        return () => clearInterval(interval);
-    }, []);
+        const canSeeVehicleReg = allowedItems.some((i) => i.text === 'Vehicle Registrations');
+        const canSeeLeadInfo = allowedItems.some((i) => i.text === 'Lead Info');
+        if (!canSeeVehicleReg && !canSeeLeadInfo) return;
+
+        const pollCounts = () => {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            if (canSeeVehicleReg) fetchPendingCount();
+            if (canSeeLeadInfo) fetchUnpickedCount();
+        };
+
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                pollCounts();
+            }
+        };
+
+        pollCounts();
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        const interval = setInterval(pollCounts, 60000);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [allowedItems]);
 
     React.useEffect(() => {
         const userStr = localStorage.getItem('staffUser');

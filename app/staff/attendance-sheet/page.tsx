@@ -1223,39 +1223,46 @@ export default function AttendanceSheetPage() {
         }
     }, [router]);
 
+    const recordsRef = React.useRef<AttendanceRecord[]>([]);
+
     useEffect(() => {
-        fetchAttendanceData(selectedMonth);
+        fetchAttendanceData(selectedMonth, recordsRef.current.length === 0);
     }, [selectedMonth]);
 
-    const fetchAttendanceData = async (targetMonth = selectedMonth) => {
+    const fetchAttendanceData = async (targetMonth = selectedMonth, refreshDaily = true) => {
         setLoading(true);
-        let dailyData: any[] = [];
+        let dailyData: any[] = recordsRef.current;
         try {
             const token = localStorage.getItem('staffToken');
 
-            // 1. Fetch Daily Staff Attendance logs (Tab 0: Daily Staff Attendance)
-            try {
-                const response = await fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
+            const dailyPromise = refreshDaily
+                ? fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
                     headers: { 'Authorization': `Bearer ${token}` }
-                });
+                }).then(async (res) => (res.ok ? await res.json() : null)).catch((err) => {
+                    console.warn('Daily attendance fetch network error:', err);
+                    return null;
+                })
+                : Promise.resolve(null);
 
-                if (response.ok) {
-                    dailyData = await response.json();
-                    setRecords(dailyData);
-                }
-            } catch (err) {
-                console.warn('Daily attendance fetch network error:', err);
+            const monthlyPromise = fetch(`${API_ENDPOINTS.AUTH}/monthly-attendance?month=${targetMonth}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).then(async (res) => (res.ok ? await res.json() : null)).catch((err) => {
+                console.warn('Error fetching monthly attendance endpoint:', err);
+                return null;
+            });
+
+            const [fetchedDaily, monthlyList] = await Promise.all([dailyPromise, monthlyPromise]);
+
+            if (Array.isArray(fetchedDaily)) {
+                dailyData = fetchedDaily;
+                recordsRef.current = fetchedDaily;
+                setRecords(fetchedDaily);
             }
 
-            // 2. Fetch User-Wise Monthly Attendance (Tab 1: User Wise Monthly Attendance)
+            // 2. Process User-Wise Monthly Attendance (Tab 1: User Wise Monthly Attendance)
             let monthlyLoaded = false;
             try {
-                const monthlyRes = await fetch(`${API_ENDPOINTS.AUTH}/monthly-attendance?month=${targetMonth}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (monthlyRes.ok) {
-                    const monthlyList = await monthlyRes.json();
-                    if (Array.isArray(monthlyList) && monthlyList.length > 0) {
+                if (Array.isArray(monthlyList) && monthlyList.length > 0) {
                         const [yStr, mStr] = targetMonth.split('-');
                         const yNum = parseInt(yStr, 10);
                         const mNum = parseInt(mStr, 10);
@@ -1306,7 +1313,6 @@ export default function AttendanceSheetPage() {
                         setMonthlyRecords(enrichedMonthly);
                         monthlyLoaded = true;
                     }
-                }
             } catch (err) {
                 console.warn('Error fetching monthly attendance endpoint:', err);
             }

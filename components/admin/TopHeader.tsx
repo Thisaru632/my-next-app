@@ -94,11 +94,26 @@ const TopHeader: React.FC<TopHeaderProps> = ({ onMenuClick, showMenuIcon }) => {
         if (userStr) {
             try {
                 setUser(JSON.parse(userStr));
-                
-                // Only poll if authenticated
-                fetchNotifications();
-                const interval = setInterval(fetchNotifications, 30000);
-                return () => clearInterval(interval);
+
+                const pollIfVisible = () => {
+                    if (typeof document !== 'undefined' && document.hidden) return;
+                    fetchNotifications();
+                };
+
+                const handleVisibilityChange = () => {
+                    if (!document.hidden) {
+                        fetchNotifications();
+                    }
+                };
+
+                // Only poll if authenticated & tab is visible
+                pollIfVisible();
+                document.addEventListener('visibilitychange', handleVisibilityChange);
+                const interval = setInterval(pollIfVisible, 30000);
+                return () => {
+                    clearInterval(interval);
+                    document.removeEventListener('visibilitychange', handleVisibilityChange);
+                };
             } catch (e) {
                 console.error('Error parsing user:', e);
             }
