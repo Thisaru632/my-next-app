@@ -54,6 +54,8 @@ import {
     DateRange as DateRangeIcon,
     TableChart as TableChartIcon,
     Close as CloseIcon,
+    History as HistoryIcon,
+    Refresh as RefreshIcon,
 } from '@mui/icons-material';
 import { useThemeContext } from '@/context/ThemeContext';
 import { API_ENDPOINTS } from '@/config/api';
@@ -93,6 +95,27 @@ interface MonthlyAttendanceRecord {
     otHours: number | string;
     lessHours?: number | string;
     actualOtOrLossHours?: number | string;
+}
+
+interface AttendanceChangeLogEntry {
+    _id: string;
+    action: 'Time Edited' | 'Record Created' | 'Approved' | 'Approval Revoked' | 'Record Deleted';
+    changedBy?: {
+        name?: string;
+        eNo?: string;
+        email?: string;
+        role?: string;
+    };
+    targetUser?: {
+        name?: string;
+        eNo?: string;
+        email?: string;
+    };
+    attendanceId?: string;
+    attendanceDate: string;
+    changes?: { field: string; oldValue: string; newValue: string }[];
+    summary?: string;
+    createdAt: string;
 }
 
 const parseHoursToMinutes = (str: string | number | undefined | null): number => {
@@ -1148,6 +1171,43 @@ export default function AttendanceSheetPage() {
     const [isSuperAdmin, setIsSuperAdmin] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
     const [isSasanka, setIsSasanka] = useState(false);
+
+    // Change Log States
+    const [changeLogs, setChangeLogs] = useState<AttendanceChangeLogEntry[]>([]);
+    const [changeLogsLoading, setChangeLogsLoading] = useState(false);
+    const [changeLogSearch, setChangeLogSearch] = useState('');
+    const [changeLogActionFilter, setChangeLogActionFilter] = useState('all');
+    const [changeLogStartDate, setChangeLogStartDate] = useState('');
+    const [changeLogEndDate, setChangeLogEndDate] = useState('');
+
+    const fetchChangeLogs = React.useCallback(async () => {
+        setChangeLogsLoading(true);
+        try {
+            const token = localStorage.getItem('staffToken');
+            const params = new URLSearchParams();
+            if (changeLogStartDate) params.set('startDate', changeLogStartDate);
+            if (changeLogEndDate) params.set('endDate', changeLogEndDate);
+            if (changeLogActionFilter && changeLogActionFilter !== 'all') params.set('action', changeLogActionFilter);
+            const qs = params.toString();
+            const res = await fetch(`${API_ENDPOINTS.AUTH}/attendance-change-logs${qs ? `?${qs}` : ''}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setChangeLogs(Array.isArray(data) ? data : []);
+            }
+        } catch (err) {
+            console.error('Error fetching attendance change logs:', err);
+        } finally {
+            setChangeLogsLoading(false);
+        }
+    }, [changeLogStartDate, changeLogEndDate, changeLogActionFilter]);
+
+    useEffect(() => {
+        if (tabValue === 3) {
+            fetchChangeLogs();
+        }
+    }, [tabValue, fetchChangeLogs]);
 
     // Edit Dialog States
     const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -3188,6 +3248,11 @@ export default function AttendanceSheetPage() {
                                 </Box>
                             }
                         />
+                        <Tab
+                            icon={<HistoryIcon sx={{ fontSize: 18, mr: 1 }} />}
+                            iconPosition="start"
+                            label="Change Log"
+                        />
                     </Tabs>
                 </Paper>
             )}
@@ -4813,6 +4878,312 @@ export default function AttendanceSheetPage() {
                                             );
                                         })
                                     )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    )}
+                </Paper>
+            )}
+
+            {/* Tab 3: Attendance Change Log */}
+            {(isSuperAdmin || isSasanka) && tabValue === 3 && (
+                <Paper
+                    elevation={0}
+                    sx={{
+                        background: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05)',
+                    }}
+                >
+                    {/* Header & Filters */}
+                    <Box
+                        sx={{
+                            p: 3,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: 2,
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <Typography variant="h6" fontWeight="bold">
+                                Attendance Change Log
+                            </Typography>
+                            <Chip
+                                label={`${changeLogs.filter((log) => {
+                                    if (!changeLogSearch.trim()) return true;
+                                    const q = changeLogSearch.trim().toLowerCase();
+                                    return (
+                                        (log.changedBy?.name || '').toLowerCase().includes(q) ||
+                                        (log.changedBy?.eNo || '').toLowerCase().includes(q) ||
+                                        (log.targetUser?.name || '').toLowerCase().includes(q) ||
+                                        (log.targetUser?.eNo || '').toLowerCase().includes(q) ||
+                                        (log.attendanceDate || '').toLowerCase().includes(q) ||
+                                        (log.summary || '').toLowerCase().includes(q) ||
+                                        (log.action || '').toLowerCase().includes(q)
+                                    );
+                                }).length} Logs`}
+                                size="small"
+                                sx={{
+                                    backgroundColor: '#eff6ff',
+                                    color: '#1d4ed8',
+                                    border: '1px solid #bfdbfe',
+                                    fontWeight: 700,
+                                    fontSize: '0.75rem',
+                                }}
+                            />
+                        </Box>
+
+                        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <FormControl size="small" sx={{ minWidth: 165 }}>
+                                <InputLabel>Action</InputLabel>
+                                <Select
+                                    value={changeLogActionFilter}
+                                    label="Action"
+                                    onChange={(e) => setChangeLogActionFilter(e.target.value)}
+                                    sx={{ borderRadius: 2 }}
+                                >
+                                    <MenuItem value="all">All Actions</MenuItem>
+                                    <MenuItem value="Time Edited">Time Edited</MenuItem>
+                                    <MenuItem value="Approved">Approved</MenuItem>
+                                    <MenuItem value="Approval Revoked">Approval Revoked</MenuItem>
+                                    <MenuItem value="Record Created">Record Created</MenuItem>
+                                    <MenuItem value="Record Deleted">Record Deleted</MenuItem>
+                                </Select>
+                            </FormControl>
+
+                            <TextField
+                                label="Attendance From"
+                                type="date"
+                                size="small"
+                                value={changeLogStartDate}
+                                onChange={(e) => setChangeLogStartDate(e.target.value)}
+                                InputLabelProps={{ shrink: true }}
+                                sx={{
+                                    width: { xs: '100%', sm: 160 },
+                                    '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                                }}
+                            />
+                            <TextField
+                                label="Attendance To"
+                                type="date"
+                                size="small"
+                                value={changeLogEndDate}
+                                onChange={(e) => setChangeLogEndDate(e.target.value)}
+                                InputLabelProps={{ shrink: true }}
+                                inputProps={{ min: changeLogStartDate || undefined }}
+                                sx={{
+                                    width: { xs: '100%', sm: 160 },
+                                    '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                                }}
+                            />
+
+                            {(changeLogStartDate || changeLogEndDate || changeLogActionFilter !== 'all' || changeLogSearch) && (
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => {
+                                        setChangeLogStartDate('');
+                                        setChangeLogEndDate('');
+                                        setChangeLogActionFilter('all');
+                                        setChangeLogSearch('');
+                                    }}
+                                    sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600, height: 40 }}
+                                >
+                                    Clear
+                                </Button>
+                            )}
+
+                            <TextField
+                                size="small"
+                                placeholder="Search user, changed by, date..."
+                                value={changeLogSearch}
+                                onChange={(e) => setChangeLogSearch(e.target.value)}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon fontSize="small" color="action" />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{
+                                    width: { xs: '100%', sm: 240 },
+                                    '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                                }}
+                            />
+
+                            <Tooltip title="Refresh Change Log">
+                                <IconButton
+                                    onClick={fetchChangeLogs}
+                                    disabled={changeLogsLoading}
+                                    sx={{
+                                        border: '1px solid',
+                                        borderColor: 'divider',
+                                        borderRadius: 2,
+                                        height: 40,
+                                        width: 40,
+                                    }}
+                                >
+                                    <RefreshIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        </Box>
+                    </Box>
+
+                    <Divider />
+
+                    {changeLogsLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}>
+                            <CircularProgress />
+                        </Box>
+                    ) : (
+                        <TableContainer>
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow sx={{ backgroundColor: mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f8fafc' }}>
+                                        <TableCell sx={{ fontWeight: 700, py: 1.75 }}>Changed At</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, py: 1.75 }}>Changed By</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, py: 1.75 }}>Action</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, py: 1.75 }}>Staff Attendance Changed</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, py: 1.75 }}>Attendance Date</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, py: 1.75 }}>Details</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {(() => {
+                                        const filteredLogs = changeLogs.filter((log) => {
+                                            if (!changeLogSearch.trim()) return true;
+                                            const q = changeLogSearch.trim().toLowerCase();
+                                            return (
+                                                (log.changedBy?.name || '').toLowerCase().includes(q) ||
+                                                (log.changedBy?.eNo || '').toLowerCase().includes(q) ||
+                                                (log.targetUser?.name || '').toLowerCase().includes(q) ||
+                                                (log.targetUser?.eNo || '').toLowerCase().includes(q) ||
+                                                (log.attendanceDate || '').toLowerCase().includes(q) ||
+                                                (log.summary || '').toLowerCase().includes(q) ||
+                                                (log.action || '').toLowerCase().includes(q)
+                                            );
+                                        });
+
+                                        if (filteredLogs.length === 0) {
+                                            return (
+                                                <TableRow>
+                                                    <TableCell colSpan={6} align="center" sx={{ py: 6, color: 'text.secondary' }}>
+                                                        No attendance changes recorded yet. Time edits and approvals made from now on will appear here.
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        }
+
+                                        return filteredLogs.map((log) => {
+                                            const dt = log.createdAt ? new Date(log.createdAt) : null;
+                                            const changedDateStr = dt && !isNaN(dt.getTime())
+                                                ? dt.toLocaleDateString('en-CA')
+                                                : '-';
+                                            const changedTimeStr = dt && !isNaN(dt.getTime())
+                                                ? dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+                                                : '';
+
+                                            const actionColors: Record<string, { bg: string; color: string; border: string }> = {
+                                                'Time Edited': { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
+                                                'Approved': { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
+                                                'Approval Revoked': { bg: '#fef3c7', color: '#b45309', border: '#fcd34d' },
+                                                'Record Created': { bg: '#f0fdfa', color: '#0f766e', border: '#99f6e4' },
+                                                'Record Deleted': { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+                                            };
+                                            const badge = actionColors[log.action] || { bg: '#f1f5f9', color: '#334155', border: '#cbd5e1' };
+
+                                            return (
+                                                <TableRow key={log._id} hover>
+                                                    <TableCell sx={{ whiteSpace: 'nowrap', py: 1.5 }}>
+                                                        <Typography variant="body2" fontWeight={700}>
+                                                            {changedDateStr}
+                                                        </Typography>
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {changedTimeStr}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 1.5 }}>
+                                                        <Typography variant="body2" fontWeight={700}>
+                                                            {log.changedBy?.name || 'Unknown User'}
+                                                        </Typography>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.25 }}>
+                                                            {log.changedBy?.eNo && (
+                                                                <Typography variant="caption" color="text.secondary">
+                                                                    {log.changedBy.eNo}
+                                                                </Typography>
+                                                            )}
+                                                            {log.changedBy?.role && (
+                                                                <Chip
+                                                                    label={log.changedBy.role}
+                                                                    size="small"
+                                                                    sx={{
+                                                                        height: 18,
+                                                                        fontSize: '0.68rem',
+                                                                        fontWeight: 700,
+                                                                        textTransform: 'capitalize',
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </Box>
+                                                    </TableCell>
+                                                    <TableCell sx={{ whiteSpace: 'nowrap', py: 1.5 }}>
+                                                        <Chip
+                                                            label={log.action}
+                                                            size="small"
+                                                            sx={{
+                                                                backgroundColor: badge.bg,
+                                                                color: badge.color,
+                                                                border: `1px solid ${badge.border}`,
+                                                                fontWeight: 700,
+                                                                fontSize: '0.73rem',
+                                                            }}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 1.5 }}>
+                                                        <Typography variant="body2" fontWeight={700}>
+                                                            {log.targetUser?.name || '-'}
+                                                        </Typography>
+                                                        {log.targetUser?.eNo && (
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                {log.targetUser.eNo}
+                                                            </Typography>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell sx={{ whiteSpace: 'nowrap', py: 1.5 }}>
+                                                        <Chip
+                                                            label={log.attendanceDate || '-'}
+                                                            size="small"
+                                                            variant="outlined"
+                                                            sx={{ fontWeight: 700, fontSize: '0.75rem' }}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 1.5, minWidth: 260 }}>
+                                                        {log.changes && log.changes.length > 0 ? (
+                                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                                {log.changes.map((c, idx) => (
+                                                                    <Typography key={idx} variant="caption" sx={{ display: 'block', lineHeight: 1.4 }}>
+                                                                        <strong>{c.field}:</strong>{' '}
+                                                                        <span style={{ color: '#64748b' }}>{c.oldValue}</span>{' '}
+                                                                        →{' '}
+                                                                        <span style={{ fontWeight: 700, color: mode === 'dark' ? '#e2e8f0' : '#0f172a' }}>{c.newValue}</span>
+                                                                    </Typography>
+                                                                ))}
+                                                            </Box>
+                                                        ) : (
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                {log.summary || '-'}
+                                                            </Typography>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        });
+                                    })()}
                                 </TableBody>
                             </Table>
                         </TableContainer>

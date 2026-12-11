@@ -11,15 +11,22 @@ import FreedomPackages from "@/components/FreedomPackages";
 import DiscoverParadise from "@/components/packages";
 import Footer from "@/components/footer";
 import PromotionPopup from "@/components/PromotionPopup";
+import SeasonalPackagesBanner from "@/components/SeasonalPackagesBanner";
+import SeasonalPackagesSection from "@/components/SeasonalPackagesSection";
 
 export default function Home() {
   return (
     <>
       <PromotionPopup />
+      <SeasonalPackagesBanner />
       <HeroSection />
       
       <ScrollReveal delay={0.2}>
         <RatingBar />
+      </ScrollReveal>
+
+      <ScrollReveal delay={0.15}>
+        <SeasonalPackagesSection />
       </ScrollReveal>
       
       <ScrollReveal delay={0.1}>
