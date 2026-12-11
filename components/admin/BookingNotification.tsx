@@ -13,13 +13,13 @@ export default function BookingNotification() {
     const [newBooking, setNewBooking] = useState<any>(null);
     const knownBookingIds = useRef<Set<string>>(new Set());
     const isFirstLoad = useRef(true);
-    const [hasInteracted, setHasInteracted] = useState(false);
+    const hasInteractedRef = useRef(false);
     const router = useRouter();
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
     useEffect(() => {
         const handleInteraction = () => {
-            setHasInteracted(true);
+            hasInteractedRef.current = true;
             window.removeEventListener('click', handleInteraction);
             window.removeEventListener('keydown', handleInteraction);
         };
@@ -31,6 +31,7 @@ export default function BookingNotification() {
         audioRef.current = new Audio(NOTIFICATION_SOUND_URL);
 
         const checkNewBookings = async () => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             try {
                 const response = await fetch(API_ENDPOINTS.BOOKINGS);
                 if (response.ok) {
@@ -50,7 +51,7 @@ export default function BookingNotification() {
                             setOpen(true);
 
                             // Play sound only if user has interacted
-                            if (audioRef.current && hasInteracted) {
+                            if (audioRef.current && hasInteractedRef.current) {
                                 audioRef.current.play().catch(e => {
                                     if (e.name !== 'NotAllowedError') {
                                         console.error("Audio play failed:", e);
@@ -70,7 +71,15 @@ export default function BookingNotification() {
             }
         };
 
-        // Check every 60 seconds
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                checkNewBookings();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        // Check every 60 seconds (only when tab is visible)
         const interval = setInterval(checkNewBookings, 60000);
 
         // Initial check
@@ -78,10 +87,11 @@ export default function BookingNotification() {
 
         return () => {
             clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('click', handleInteraction);
             window.removeEventListener('keydown', handleInteraction);
         };
-    }, [hasInteracted]);
+    }, []);
 
     const handleClose = () => {
         setOpen(false);

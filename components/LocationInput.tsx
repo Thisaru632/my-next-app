@@ -12,6 +12,16 @@ interface GooglePlaceSuggestion {
   place_id: string;
 }
 
+const searchHistoryCache: {
+  token: string;
+  data: any[] | null;
+  promise: Promise<any[] | null> | null;
+} = {
+  token: '',
+  data: null,
+  promise: null,
+};
+
 export function LocationInput({
   value, onChange, onSelect, onManualType, placeholder,
   inputStyle, onFocusStyle, onBlurStyle, showMyLocation, onMyLocationUsed, disabled, showMapIcon = true,
@@ -50,18 +60,33 @@ export function LocationInput({
     !value || h.address.toLowerCase().startsWith(value.toLowerCase())
   );
 
-  const fetchHistory = useCallback(async () => {
+  const fetchHistory = useCallback(async (forceRefresh = false) => {
     if (!user) return;
     try {
-      const token = localStorage.getItem('customerToken');
-      const res = await fetch(`${API_ENDPOINTS.CUSTOMERS}/search-history`, {
+      const token = localStorage.getItem('customerToken') || '';
+      if (!forceRefresh && searchHistoryCache.token === token && searchHistoryCache.data) {
+        setSearchHistory(searchHistoryCache.data);
+        return;
+      }
+      if (!forceRefresh && searchHistoryCache.token === token && searchHistoryCache.promise) {
+        const sharedData = await searchHistoryCache.promise;
+        if (sharedData) setSearchHistory(sharedData);
+        return;
+      }
+      const reqPromise = fetch(`${API_ENDPOINTS.CUSTOMERS}/search-history`, {
         headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
+      }).then(async (res) => (res.ok ? await res.json() : null));
+
+      searchHistoryCache.token = token;
+      searchHistoryCache.promise = reqPromise;
+      const data = await reqPromise;
+      if (data) {
+        searchHistoryCache.data = data;
         setSearchHistory(data);
       }
+      searchHistoryCache.promise = null;
     } catch (error) {
+      searchHistoryCache.promise = null;
       console.error("Error fetching history:", error);
     }
   }, [user]);
@@ -78,7 +103,7 @@ export function LocationInput({
         },
         body: JSON.stringify({ address, lat, lon })
       });
-      fetchHistory(); // Refresh history
+      fetchHistory(true); // Refresh shared history cache
     } catch (error) {
       console.error("Error saving to history:", error);
     }
