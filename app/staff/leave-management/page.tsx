@@ -207,84 +207,24 @@ export default function LeaveManagementPage() {
             }
             setStaffList(staffMembers);
 
-            // Load leaves from localStorage
-            const saved = localStorage.getItem('staff_leave_requests');
-            if (saved) {
-                try {
-                    setLeaveRequests(JSON.parse(saved));
-                } catch (e) {
-                    setLeaveRequests([]);
+            // Load leaves from MongoDB API
+            const leavesRes = await fetch(`${API_ENDPOINTS.AUTH}/leave-requests`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+            if (leavesRes.ok) {
+                const dbLeaves = await leavesRes.json();
+                const normalized = Array.isArray(dbLeaves) ? dbLeaves : [];
+                setLeaveRequests(normalized);
+                localStorage.setItem('staff_leave_requests', JSON.stringify(normalized));
+            } else {
+                const saved = localStorage.getItem('staff_leave_requests');
+                if (saved) {
+                    try {
+                        setLeaveRequests(JSON.parse(saved));
+                    } catch (e) {
+                        setLeaveRequests([]);
+                    }
                 }
-            } else if (staffMembers.length > 0) {
-                // Initialize demo leave records
-                const sampleLeaves: LeaveRequest[] = [
-                    {
-                        id: 'leave_101',
-                        eNo: 'E111',
-                        staffName: 'Ravindu Lakshan',
-                        staffEmail: 'user03.senucabs@gmail.com',
-                        leaveType: 'Annual',
-                        fromDate: '2026-09-15',
-                        toDate: '2026-09-16',
-                        period: 'Full Day',
-                        daysCount: 2,
-                        reason: 'Annual family trip',
-                        appliedDate: '2026-09-08',
-                        status: 'Approved',
-                        approvedBy: 'HR Admin',
-                        approvedAt: '2026-09-09',
-                        hrNotes: 'Approved as per annual quota balance',
-                    },
-                    {
-                        id: 'leave_102',
-                        eNo: 'E113',
-                        staffName: 'Sasanka',
-                        staffEmail: 'user05.senucabs@gmail.com',
-                        leaveType: 'Short Leave',
-                        fromDate: '2026-09-12',
-                        toDate: '2026-09-12',
-                        period: 'Half Day (Morning)',
-                        daysCount: 0.5,
-                        reason: 'Medical checkup and lab tests',
-                        appliedDate: '2026-09-09',
-                        status: 'Pending',
-                        hrNotes: 'Awaiting doctor receipt',
-                    },
-                    {
-                        id: 'leave_103',
-                        eNo: 'E114',
-                        staffName: 'Weerasinghe',
-                        staffEmail: 'user06.senucabs@gmail.com',
-                        leaveType: 'Casual',
-                        fromDate: '2026-09-20',
-                        toDate: '2026-09-20',
-                        period: 'Full Day',
-                        daysCount: 1,
-                        reason: 'Personal family matter',
-                        appliedDate: '2026-09-07',
-                        status: 'Approved',
-                        approvedBy: 'HR Admin',
-                        approvedAt: '2026-09-08',
-                    },
-                    {
-                        id: 'leave_104',
-                        eNo: 'E150',
-                        staffName: 'Thisaru',
-                        staffEmail: 'thisarudilhara2@gmail.com',
-                        leaveType: 'Medical',
-                        fromDate: '2026-09-05',
-                        toDate: '2026-09-06',
-                        period: 'Full Day',
-                        daysCount: 2,
-                        reason: 'Medical recovery and doctor visit',
-                        appliedDate: '2026-09-04',
-                        status: 'Approved',
-                        approvedBy: 'HR Admin',
-                        approvedAt: '2026-09-04',
-                    },
-                ];
-                setLeaveRequests(sampleLeaves);
-                localStorage.setItem('staff_leave_requests', JSON.stringify(sampleLeaves));
             }
         } catch (e) {
             console.error('Error loading staff/leave data:', e);
@@ -318,82 +258,137 @@ export default function LeaveManagementPage() {
         setDialogOpen(true);
     };
 
-    const handleSaveLeave = () => {
+    const handleSaveLeave = async () => {
         const staffENo = currentUser?.eNo || 'N/A';
         const staff = staffList.find((s) => s.eNo.toLowerCase() === staffENo.toLowerCase());
         const staffName = currentUser?.name || (staff ? staff.name : 'Staff Member');
         const staffEmail = currentUser?.email || (staff ? staff.email : '');
         const avatar = staff ? staff.avatar : '';
         const days = calculateDays(formFromDate, formToDate, formPeriod);
-        const status: LeaveRequest['status'] = 'Pending';
+        const appliedDate = selectedRequest ? selectedRequest.appliedDate : formatDateYMD(new Date());
 
-        const newLeave: LeaveRequest = {
-            id: selectedRequest ? selectedRequest.id : `leave_${Date.now()}`,
-            eNo: staffENo,
-            staffName,
-            staffEmail,
-            avatar,
-            leaveType: formLeaveType,
-            fromDate: formFromDate,
-            toDate: formToDate,
-            period: formPeriod,
-            daysCount: days,
-            reason: formReason,
-            appliedDate: selectedRequest ? selectedRequest.appliedDate : formatDateYMD(new Date()),
-            status,
-            approvedBy: undefined,
-            approvedAt: undefined,
-            hrNotes: undefined,
-        };
+        try {
+            const token = localStorage.getItem('staffToken');
+            const url = selectedRequest
+                ? `${API_ENDPOINTS.AUTH}/leave-requests/${selectedRequest.id}`
+                : `${API_ENDPOINTS.AUTH}/leave-requests`;
+            const method = selectedRequest ? 'PUT' : 'POST';
 
-        const updated = selectedRequest
-            ? leaveRequests.map((l) => (l.id === selectedRequest.id ? newLeave : l))
-            : [newLeave, ...leaveRequests];
+            const res = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({
+                    eNo: staffENo,
+                    staffName,
+                    staffEmail,
+                    avatar,
+                    leaveType: formLeaveType,
+                    fromDate: formFromDate,
+                    toDate: formToDate,
+                    period: formPeriod,
+                    daysCount: days,
+                    reason: formReason,
+                    appliedDate,
+                }),
+            });
 
-        setLeaveRequests(updated);
-        localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
-        setDialogOpen(false);
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                alert(errData.message || 'Failed to save leave request.');
+                return;
+            }
+
+            const savedLeave: LeaveRequest = await res.json();
+            const updated = selectedRequest
+                ? leaveRequests.map((l) => (l.id === selectedRequest.id ? savedLeave : l))
+                : [savedLeave, ...leaveRequests];
+
+            setLeaveRequests(updated);
+            localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
+            setDialogOpen(false);
+        } catch (err) {
+            console.error('Error saving leave request:', err);
+            alert('Failed to save leave request. Please try again.');
+        }
     };
 
-    const handleStatusChange = (id: string, newStatus: 'Approved' | 'Rejected', hrNoteOverride?: string) => {
+    const handleStatusChange = async (id: string, newStatus: 'Approved' | 'Rejected', hrNoteOverride?: string) => {
         if (!currentUser?.isAdminUser) {
             alert('Only Admin and Super Admin users are authorized to approve or reject leave requests.');
             return;
         }
 
-        let updatedItem: LeaveRequest | null = null;
-        const updated = leaveRequests.map((l) => {
-            if (l.id === id) {
-                const nextNotes = hrNoteOverride !== undefined ? hrNoteOverride.trim() : l.hrNotes;
-                updatedItem = {
-                    ...l,
-                    status: newStatus,
-                    hrNotes: nextNotes || undefined,
-                    approvedBy: currentUser ? `${currentUser.name} (${currentUser.role})` : 'HR Section',
-                    approvedAt: formatDateYMD(new Date()),
-                };
-                return updatedItem;
-            }
-            return l;
-        });
+        const existing = leaveRequests.find((l) => l.id === id);
+        const nextNotes = hrNoteOverride !== undefined ? hrNoteOverride.trim() : (existing?.hrNotes || '');
+        const approvedBy = currentUser ? `${currentUser.name} (${currentUser.role})` : 'HR Section';
+        const approvedAt = formatDateYMD(new Date());
 
-        setLeaveRequests(updated);
-        localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
-        if (updatedItem && viewItem && viewItem.id === id) {
-            setViewItem(updatedItem);
+        try {
+            const token = localStorage.getItem('staffToken');
+            const res = await fetch(`${API_ENDPOINTS.AUTH}/leave-requests/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify({
+                    status: newStatus,
+                    hrNotes: nextNotes,
+                    approvedBy,
+                    approvedAt,
+                }),
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                alert(errData.message || 'Failed to update leave request status.');
+                return;
+            }
+
+            const updatedItem: LeaveRequest = await res.json();
+            const updated = leaveRequests.map((l) => (l.id === id ? updatedItem : l));
+            setLeaveRequests(updated);
+            localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
+            if (viewItem && viewItem.id === id) {
+                setViewItem(updatedItem);
+            }
+        } catch (err) {
+            console.error('Error updating leave status:', err);
+            alert('Failed to update leave status. Please try again.');
         }
     };
 
-    const handleDeleteLeave = (id: string) => {
+    const handleDeleteLeave = async (id: string) => {
         if (!currentUser?.isAdminUser) {
             alert('Only Admin and Super Admin users are authorized to delete leave records.');
             return;
         }
         if (!confirm('Are you sure you want to delete this leave record?')) return;
-        const updated = leaveRequests.filter((l) => l.id !== id);
-        setLeaveRequests(updated);
-        localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
-        if (viewDialogOpen) setViewDialogOpen(false);
+
+        try {
+            const token = localStorage.getItem('staffToken');
+            const res = await fetch(`${API_ENDPOINTS.AUTH}/leave-requests/${id}`, {
+                method: 'DELETE',
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                alert(errData.message || 'Failed to delete leave record.');
+                return;
+            }
+
+            const updated = leaveRequests.filter((l) => l.id !== id);
+            setLeaveRequests(updated);
+            localStorage.setItem('staff_leave_requests', JSON.stringify(updated));
+            if (viewDialogOpen) setViewDialogOpen(false);
+        } catch (err) {
+            console.error('Error deleting leave record:', err);
+            alert('Failed to delete leave record. Please try again.');
+        }
     };
 
     // Filter leaves based on user role: Staff users see ONLY their own requests; Admin & Superadmin see ALL requests
