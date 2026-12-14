@@ -15,39 +15,141 @@ import {
   Users,
   Gauge,
   Clock,
+  Phone,
+  User,
+  Calendar,
+  Send,
+  Loader2,
 } from "lucide-react";
+import { API_ENDPOINTS } from "@/config/api";
 
 interface SeasonalVehicle {
   name: string;
+  vehicleType: "Car" | "Van";
   price: string;
+  numericPrice: number;
   passengers: string;
+  maxPersons: number;
+  maxBags: number;
   kmCount: string;
   hourCount: string;
 }
 
 const ADAMS_PEAK_VEHICLES: SeasonalVehicle[] = [
-  { name: "Wagon R Car", price: "Rs. 24,600/=", passengers: "3 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "Alto Car", price: "Rs. 23,000/=", passengers: "3 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "KDH Highroof Van", price: "Rs. 45,600/=", passengers: "14 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "KDH Flatroof Van", price: "Rs. 39,300/=", passengers: "9 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "Dual AC 09 Seater Van", price: "Rs. 34,800/=", passengers: "9 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "Non AC 14 Seater Van", price: "Rs. 32,000/=", passengers: "14 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "Mini Van", price: "Rs. 28,300/=", passengers: "6 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "Axio Car", price: "Rs. 31,000/=", passengers: "4 Passengers", kmCount: "—", hourCount: "—" },
-  { name: "Aqua Car", price: "Rs. 27,700/=", passengers: "4 Passengers", kmCount: "—", hourCount: "—" },
+  { name: "Wagon R Car", vehicleType: "Car", price: "Rs. 24,600/=", numericPrice: 24600, passengers: "3 Passengers", maxPersons: 3, maxBags: 2, kmCount: "300km", hourCount: "43hrs" },
+  { name: "Alto Car", vehicleType: "Car", price: "Rs. 23,000/=", numericPrice: 23000, passengers: "3 Passengers", maxPersons: 3, maxBags: 2, kmCount: "300km", hourCount: "43hrs" },
+  { name: "KDH Highroof Van", vehicleType: "Van", price: "Rs. 45,600/=", numericPrice: 45600, passengers: "14 Passengers", maxPersons: 14, maxBags: 5, kmCount: "300km", hourCount: "43hrs" },
+  { name: "KDH Flatroof Van", vehicleType: "Van", price: "Rs. 39,300/=", numericPrice: 39300, passengers: "9 Passengers", maxPersons: 9, maxBags: 4, kmCount: "300km", hourCount: "43hrs" },
+  { name: "Dual AC 09 Seater Van", vehicleType: "Van", price: "Rs. 34,800/=", numericPrice: 34800, passengers: "9 Passengers", maxPersons: 9, maxBags: 4, kmCount: "300km", hourCount: "43hrs" },
+  { name: "Non AC 14 Seater Van", vehicleType: "Van", price: "Rs. 32,000/=", numericPrice: 32000, passengers: "14 Passengers", maxPersons: 14, maxBags: 4, kmCount: "300km", hourCount: "43hrs" },
+  { name: "Mini Van", vehicleType: "Van", price: "Rs. 28,300/=", numericPrice: 28300, passengers: "6 Passengers", maxPersons: 6, maxBags: 3, kmCount: "300km", hourCount: "43hrs" },
+  { name: "Axio Car", vehicleType: "Car", price: "Rs. 31,000/=", numericPrice: 31000, passengers: "4 Passengers", maxPersons: 4, maxBags: 2, kmCount: "300km", hourCount: "43hrs" },
+  { name: "Aqua Car", vehicleType: "Car", price: "Rs. 27,700/=", numericPrice: 27700, passengers: "4 Passengers", maxPersons: 4, maxBags: 2, kmCount: "300km", hourCount: "43hrs" },
 ];
+
+const PHONE_REGEX = /^(?:\+94|0)?[0-9]{9,10}$/;
 
 export default function SeasonalPackagesSection() {
   const [selectedVehicle, setSelectedVehicle] = useState<SeasonalVehicle | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [packageDate, setPackageDate] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  const resetPopupState = () => {
+    setSelectedVehicle(null);
+    setCustomerName("");
+    setPhoneNumber("");
+    setPackageDate("");
+    setSubmitError("");
+    setSubmitSuccess(false);
+    setSubmitting(false);
+  };
 
   useEffect(() => {
     if (!selectedVehicle) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedVehicle(null);
+      if (e.key === "Escape") resetPopupState();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedVehicle]);
+
+  const handleSendRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedVehicle) return;
+
+    const trimmedName = customerName.trim();
+    const cleanedPhone = phoneNumber.replace(/[\s-]/g, "");
+
+    if (!trimmedName) {
+      setSubmitError("Please enter your name.");
+      return;
+    }
+    if (!cleanedPhone || !PHONE_REGEX.test(cleanedPhone)) {
+      setSubmitError("Please enter a valid phone number (e.g. 0771234567).");
+      return;
+    }
+    if (!packageDate) {
+      setSubmitError("Please select the package need date.");
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const res = await fetch(API_ENDPOINTS.BOOKINGS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicleType: selectedVehicle.vehicleType,
+          vehicleName: selectedVehicle.name,
+          tripType: "Seasonal Package",
+          pickupLocation: "Colombo",
+          dropoffLocation: "Sri Pada (Hatton Route)",
+          destinations: [],
+          dateTime: new Date(`${packageDate}T00:00:00`).toISOString(),
+          numberOfDays: 2,
+          maxPersons: selectedVehicle.maxPersons,
+          maxBags: selectedVehicle.maxBags,
+          name: trimmedName,
+          telephone: cleanedPhone,
+          additionalPhones: [],
+          email: "seasonal-package@senutours.lk",
+          remark: `Adam's Peak Special Seasonal Package | Colombo → Sri Pada (Hatton Route) | ${selectedVehicle.kmCount} / ${selectedVehicle.hourCount} | Price: ${selectedVehicle.price}`,
+          matchedPackage: {
+            packageName: "Adam's Peak Special Seasonal Package",
+            km: 300,
+            hrs: 43,
+            rateAmount: selectedVehicle.numericPrice,
+            route: "Colombo → Sri Pada (Hatton Route)",
+          },
+          additionalHours: 0,
+          routeDistance: 300000,
+          routeDuration: 43,
+          totalPrice: selectedVehicle.numericPrice,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setSubmitError(errData.message || "Failed to send request. Please try again.");
+        return;
+      }
+
+      setSubmitSuccess(true);
+    } catch (err) {
+      console.error("Error submitting seasonal package request:", err);
+      setSubmitError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
   return (
     <section
       id="seasonal-packages"
@@ -172,7 +274,7 @@ export default function SeasonalPackagesSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelectedVehicle(null)}
+            onClick={resetPopupState}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
           >
             <motion.div
@@ -182,7 +284,7 @@ export default function SeasonalPackagesSection() {
               exit={{ scale: 0.92, opacity: 0, y: 20 }}
               transition={{ type: "spring", stiffness: 280, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[420px] flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-amber-300/45"
+              className="relative w-full max-w-[430px] max-h-[92vh] overflow-y-auto flex flex-col rounded-2xl shadow-2xl border border-amber-300/45"
               style={{
                 background:
                   "linear-gradient(160deg, rgba(6, 78, 59, 0.97) 0%, rgba(15, 23, 42, 0.98) 100%)",
@@ -190,10 +292,10 @@ export default function SeasonalPackagesSection() {
               }}
             >
               {/* Top gold accent bar */}
-              <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400" />
+              <div className="h-1.5 w-full flex-shrink-0 bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400" />
 
               {/* Adam's Peak Header Image */}
-              <div className="relative w-full h-[170px] sm:h-[190px] overflow-hidden">
+              <div className="relative w-full h-[150px] sm:h-[165px] flex-shrink-0 overflow-hidden">
                 <Image
                   src="/offers/adams-peak-seasonal.jpg"
                   alt={`${selectedVehicle.name} — Adam's Peak Package`}
@@ -213,7 +315,7 @@ export default function SeasonalPackagesSection() {
                 <button
                   type="button"
                   aria-label="Close vehicle package popup"
-                  onClick={() => setSelectedVehicle(null)}
+                  onClick={resetPopupState}
                   className="absolute top-3 right-3 p-1.5 rounded-full bg-black/55 hover:bg-black/75 text-white/90 hover:text-white border border-white/20 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -294,15 +396,105 @@ export default function SeasonalPackagesSection() {
                   </div>
                 </div>
 
-                {/* CTA */}
-                <Link
-                  href="/offers"
-                  onClick={() => setSelectedVehicle(null)}
-                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95"
-                >
-                  Explore Packages
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                {/* Customer Request Form */}
+                {submitSuccess ? (
+                  <div className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 p-4 text-center space-y-2.5">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-300 mx-auto" />
+                    <div className="text-sm sm:text-base font-extrabold text-white">
+                      Request Sent Successfully!
+                    </div>
+                    <p className="text-xs text-emerald-100/90">
+                      Your Adam&apos;s Peak package request for <strong>{selectedVehicle.name}</strong> has been received. Our team will contact you shortly.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetPopupState}
+                      className="mt-1 inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSendRequest} className="space-y-2.5 pt-1">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-200/90 mb-1">
+                        Customer Name
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-amber-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          required
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/45 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-300"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-200/90 mb-1">
+                          Phone Number
+                        </label>
+                        <div className="relative">
+                          <Phone className="w-4 h-4 text-amber-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            required
+                            value={phoneNumber}
+                            onChange={(e) => setPhoneNumber(e.target.value)}
+                            placeholder="07X XXX XXXX"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/45 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-300"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-200/90 mb-1">
+                          Package Need Date
+                        </label>
+                        <div className="relative">
+                          <Calendar className="w-4 h-4 text-amber-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="date"
+                            required
+                            min={todayStr}
+                            value={packageDate}
+                            onChange={(e) => setPackageDate(e.target.value)}
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-300 [color-scheme:dark]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {submitError && (
+                      <div className="rounded-lg bg-red-500/20 border border-red-400/50 px-3 py-2 text-xs text-red-200 font-medium">
+                        {submitError}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="mt-1 inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95 cursor-pointer"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Sending Request...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" />
+                          Send Request
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
               </div>
             </motion.div>
           </motion.div>
