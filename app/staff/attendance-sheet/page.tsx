@@ -1311,7 +1311,17 @@ export default function AttendanceSheetPage() {
                 return null;
             });
 
-            const [fetchedDaily, monthlyList] = await Promise.all([dailyPromise, monthlyPromise]);
+            const leavesPromise = fetch(`${API_ENDPOINTS.AUTH}/leave-requests`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            }).then(async (res) => (res.ok ? await res.json() : null)).catch(() => null);
+
+            const [fetchedDaily, monthlyList, fetchedLeaves] = await Promise.all([dailyPromise, monthlyPromise, leavesPromise]);
+
+            if (Array.isArray(fetchedLeaves)) {
+                try {
+                    localStorage.setItem('staff_leave_requests', JSON.stringify(fetchedLeaves));
+                } catch (_) { }
+            }
 
             if (Array.isArray(fetchedDaily)) {
                 dailyData = fetchedDaily;
