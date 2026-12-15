@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import HeroSection from "@/components/hero";
 import ScrollReveal from "@/components/ScrollReveal";
 
@@ -21,16 +20,12 @@ export default function Home() {
       <SeasonalPackagesBanner />
       <HeroSection />
       
-      <ScrollReveal delay={0.2}>
-        <RatingBar />
+      <ScrollReveal delay={0.1}>
+        <HeroDescription />
       </ScrollReveal>
 
       <ScrollReveal delay={0.15}>
         <SeasonalPackagesSection />
-      </ScrollReveal>
-      
-      <ScrollReveal delay={0.1}>
-        <HeroDescription />
       </ScrollReveal>
       
       <ScrollReveal direction="left" distance={100}>
@@ -43,6 +38,10 @@ export default function Home() {
       
       <ScrollReveal>
         <DiscoverParadise />
+      </ScrollReveal>
+
+      <ScrollReveal delay={0.2}>
+        <RatingBar />
       </ScrollReveal>
       
       <Footer />

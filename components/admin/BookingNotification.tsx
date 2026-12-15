@@ -33,7 +33,10 @@ export default function BookingNotification() {
         const checkNewBookings = async () => {
             if (typeof document !== 'undefined' && document.hidden) return;
             try {
-                const response = await fetch(API_ENDPOINTS.BOOKINGS);
+                let response = await fetch(`${API_ENDPOINTS.BOOKINGS}/latest`);
+                if (response.status === 404) {
+                    response = await fetch(API_ENDPOINTS.BOOKINGS);
+                }
                 if (response.ok) {
                     const bookings = await response.json();
 

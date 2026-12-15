@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, ArrowRight, X, ChevronLeft, Mountain, CheckCircle2 } from "lucide-react";
@@ -106,13 +105,20 @@ export default function SeasonalPackagesBanner() {
                 </li>
               </ul>
 
-              <Link
-                href="/offers"
-                className="mt-2 inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95"
+              <button
+                type="button"
+                onClick={() => {
+                  const section = document.getElementById("seasonal-packages");
+                  if (section) {
+                    section.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                  setCollapsed(true);
+                }}
+                className="mt-2 inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95 cursor-pointer"
               >
                 Explore Packages
                 <ArrowRight className="w-4 h-4" />
-              </Link>
+              </button>
             </div>
           </motion.div>
         ) : (
