@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -226,16 +225,6 @@ export default function SeasonalPackagesSection() {
                     <span>Special seasonal rates with 24/7 support</span>
                   </li>
                 </ul>
-              </div>
-
-              <div className="mt-7">
-                <Link
-                  href="/offers"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-md transition-all duration-200 active:scale-95"
-                >
-                  Explore Packages
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
               </div>
             </div>
 
