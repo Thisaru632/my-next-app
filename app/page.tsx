@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import HeroSection from "@/components/hero";
 import ScrollReveal from "@/components/ScrollReveal";
 

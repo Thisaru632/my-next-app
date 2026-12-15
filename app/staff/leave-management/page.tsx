@@ -184,34 +184,48 @@ export default function LeaveManagementPage() {
         setLoading(true);
         try {
             const token = localStorage.getItem('staffToken');
-            const res = await fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+            const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+            const [staffDirRes, leavesRes] = await Promise.all([
+                fetch(`${API_ENDPOINTS.AUTH}/staff-directory`, { headers: authHeaders }).catch(() => null),
+                fetch(`${API_ENDPOINTS.AUTH}/leave-requests`, { headers: authHeaders }).catch(() => null),
+            ]);
+
             let staffMembers: StaffMember[] = [];
-            if (res.ok) {
-                const logs = await res.json();
-                const map = new Map<string, StaffMember>();
-                logs.forEach((item: any) => {
-                    const eNo = (item.eNo || '').trim();
-                    if (eNo && !map.has(eNo.toLowerCase())) {
-                        map.set(eNo.toLowerCase(), {
-                            id: item.id || item.staffId || eNo,
-                            eNo: item.eNo,
-                            name: item.name || item.fullName || 'Staff Member',
-                            email: item.email || '',
-                            avatar: item.avatar || '',
-                        });
-                    }
+            if (staffDirRes && staffDirRes.ok) {
+                const dirData = await staffDirRes.json();
+                if (Array.isArray(dirData)) {
+                    staffMembers = dirData
+                        .filter((item: any) => (item.eNo || '').trim())
+                        .sort((a: StaffMember, b: StaffMember) => compareENo(a.eNo, b.eNo));
+                }
+            } else {
+                // Fallback to legacy attendance endpoint if backend has not yet deployed /staff-directory
+                const res = await fetch(`${API_ENDPOINTS.AUTH}/attendance?all=true`, {
+                    headers: authHeaders,
                 });
-                staffMembers = Array.from(map.values()).sort((a, b) => compareENo(a.eNo, b.eNo));
+                if (res.ok) {
+                    const logs = await res.json();
+                    const map = new Map<string, StaffMember>();
+                    logs.forEach((item: any) => {
+                        const eNo = (item.eNo || '').trim();
+                        if (eNo && !map.has(eNo.toLowerCase())) {
+                            map.set(eNo.toLowerCase(), {
+                                id: item.id || item.staffId || eNo,
+                                eNo: item.eNo,
+                                name: item.name || item.fullName || 'Staff Member',
+                                email: item.email || '',
+                                avatar: item.avatar || '',
+                            });
+                        }
+                    });
+                    staffMembers = Array.from(map.values()).sort((a, b) => compareENo(a.eNo, b.eNo));
+                }
             }
             setStaffList(staffMembers);
 
             // Load leaves from MongoDB API
-            const leavesRes = await fetch(`${API_ENDPOINTS.AUTH}/leave-requests`, {
-                headers: token ? { Authorization: `Bearer ${token}` } : {},
-            });
-            if (leavesRes.ok) {
+            if (leavesRes && leavesRes.ok) {
                 const dbLeaves = await leavesRes.json();
                 const normalized = Array.isArray(dbLeaves) ? dbLeaves : [];
                 setLeaveRequests(normalized);
