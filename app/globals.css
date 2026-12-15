@@ -33,6 +33,16 @@ html, body {
   padding: 0;
 }
 
+@media (min-width: 768px) {
+  html {
+    zoom: 80%;
+    max-width: none;
+  }
+  body {
+    max-width: none;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

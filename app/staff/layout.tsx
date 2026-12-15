@@ -9,7 +9,7 @@ import BookingNotification from "@/components/admin/BookingNotification";
 import { usePathname, useRouter } from "next/navigation";
 import { API_ENDPOINTS } from "@/config/api";
 import { ThemeContextProvider } from "@/context/ThemeContext";
-import { useThemeContext } from "@/context/ThemeContext";
+import { StaffPollProvider } from "@/context/StaffPollContext";
 
 const DRAWER_WIDTH = 260;
 const COLLAPSED_DRAWER_WIDTH = 72;
@@ -150,35 +150,14 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
     }, [isAuthenticated, isAuthPage]);
     */
 
-    // --- Heartbeat Logic (Every 1 minute) ---
-    useEffect(() => {
-        if (isAuthPage || !isAuthenticated) return;
-
-        const sendHeartbeat = () => {
-            try {
-                const userStr = localStorage.getItem('staffUser');
-                if (userStr) {
-                    const user = JSON.parse(userStr);
-                    fetch(`${API_ENDPOINTS.AUTH}/heartbeat`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email: user.email, username: user.username }),
-                    }).catch(() => { });
-                }
-            } catch (e) { }
-        };
-
-        // Initial heartbeat
-        sendHeartbeat();
-
-        const heartbeatInterval = setInterval(sendHeartbeat, 60000); // 1 minute
-        return () => clearInterval(heartbeatInterval);
-    }, [isAuthenticated, isAuthPage]);
+    // Heartbeat + notification/sidebar/booking counts are unified in StaffPollProvider
+    // (1 single request per minute instead of 6 separate polling requests per tab)
 
     const hideLayout = isAuthPage || (pathname === '/staff/clock-in-out' && !isAuthenticated);
 
     return (
         <ThemeContextProvider>
+            <StaffPollProvider enabled={!isAuthPage && isAuthenticated}>
             {loading ? (
                 <Box sx={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
                     <CircularProgress />
@@ -231,6 +210,7 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
                     </Box>
                 </Box>
             )}
+            </StaffPollProvider>
         </ThemeContextProvider>
     );
 }
