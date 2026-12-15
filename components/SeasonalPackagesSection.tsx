@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -69,13 +70,24 @@ export default function SeasonalPackagesSection() {
     setSubmitting(false);
   };
 
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!selectedVehicle) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") resetPopupState();
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [selectedVehicle]);
 
   const handleSendRequest = async (e: React.FormEvent) => {
@@ -230,10 +242,13 @@ export default function SeasonalPackagesSection() {
 
             {/* Right Column: Available Vehicles stacked vertically as buttons */}
             <div className="sm:col-span-5 p-4 sm:p-5 bg-slate-50/90 border-t sm:border-t-0 sm:border-l border-slate-200/80 flex flex-col justify-center">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                 <Car className="w-4 h-4 text-emerald-700 flex-shrink-0" />
                 <span>Available Vehicles</span>
               </div>
+              <p className="text-[11px] font-medium text-emerald-700 mb-3">
+                Click a vehicle to check price &amp; request booking
+              </p>
               <div className="flex flex-col gap-2">
                 {ADAMS_PEAK_VEHICLES.map((vehicle) => (
                   <button
@@ -256,30 +271,32 @@ export default function SeasonalPackagesSection() {
       </div>
 
       {/* Vehicle Package Popup Banner (Adam's Peak Banner Style) */}
-      <AnimatePresence>
-        {selectedVehicle && (
-          <motion.div
-            key="vehicle-popup-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={resetPopupState}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-          >
-            <motion.div
-              key="vehicle-popup-banner"
-              initial={{ scale: 0.92, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.92, opacity: 0, y: 20 }}
-              transition={{ type: "spring", stiffness: 280, damping: 24 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[430px] max-h-[92vh] overflow-y-auto flex flex-col rounded-2xl shadow-2xl border border-amber-300/45"
-              style={{
-                background:
-                  "linear-gradient(160deg, rgba(6, 78, 59, 0.97) 0%, rgba(15, 23, 42, 0.98) 100%)",
-                backdropFilter: "blur(12px)",
-              }}
-            >
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {selectedVehicle && (
+              <motion.div
+                key="vehicle-popup-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={resetPopupState}
+                className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs overflow-y-auto"
+              >
+                <motion.div
+                  key="vehicle-popup-banner"
+                  initial={{ scale: 0.92, opacity: 0, y: 20 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 0.92, opacity: 0, y: 20 }}
+                  transition={{ type: "spring", stiffness: 280, damping: 24 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative my-auto w-full max-w-[430px] max-h-[90dvh] overflow-y-auto overscroll-contain flex flex-col rounded-2xl shadow-2xl border border-amber-300/45"
+                  style={{
+                    background:
+                      "linear-gradient(160deg, rgba(6, 78, 59, 0.97) 0%, rgba(15, 23, 42, 0.98) 100%)",
+                    backdropFilter: "blur(12px)",
+                  }}
+                >
               {/* Top gold accent bar */}
               <div className="h-1.5 w-full flex-shrink-0 bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400" />
 
@@ -488,7 +505,9 @@ export default function SeasonalPackagesSection() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+          </AnimatePresence>,
+          document.body
+        )}
     </section>
   );
 }
