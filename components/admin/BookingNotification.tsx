@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Snackbar, Alert, Button, Typography, Box } from '@mui/material';
-import { API_ENDPOINTS } from '@/config/api';
 import { useRouter } from 'next/navigation';
 import { BookOnline as BookIcon } from '@mui/icons-material';
+import { useStaffPoll } from '@/context/StaffPollContext';
 
 const NOTIFICATION_SOUND_URL = 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
 
@@ -16,6 +16,7 @@ export default function BookingNotification() {
     const hasInteractedRef = useRef(false);
     const router = useRouter();
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const { latestBookings } = useStaffPoll();
 
     useEffect(() => {
         const handleInteraction = () => {
@@ -30,71 +31,38 @@ export default function BookingNotification() {
         // Initialize audio
         audioRef.current = new Audio(NOTIFICATION_SOUND_URL);
 
-        const checkNewBookings = async () => {
-            if (typeof document !== 'undefined' && document.hidden) return;
-            try {
-                let response = await fetch(`${API_ENDPOINTS.BOOKINGS}/latest`);
-                if (response.status === 404) {
-                    response = await fetch(API_ENDPOINTS.BOOKINGS);
-                }
-                if (response.ok) {
-                    const bookings = await response.json();
-
-                    if (isFirstLoad.current) {
-                        // On first load, just record existing IDs
-                        bookings.forEach((b: any) => knownBookingIds.current.add(b._id));
-                        isFirstLoad.current = false;
-                    } else {
-                        // Find any ID not in our set
-                        const freshBookings = bookings.filter((b: any) => !knownBookingIds.current.has(b._id));
-
-                        if (freshBookings.length > 0) {
-                            const latest = freshBookings[0];
-                            setNewBooking(latest);
-                            setOpen(true);
-
-                            // Play sound only if user has interacted
-                            if (audioRef.current && hasInteractedRef.current) {
-                                audioRef.current.play().catch(e => {
-                                    if (e.name !== 'NotAllowedError') {
-                                        console.error("Audio play failed:", e);
-                                    }
-                                });
-                            }
-
-                            // Add all fresh ones to known set
-                            freshBookings.forEach((b: any) => knownBookingIds.current.add(b._id));
-                        }
-                    }
-                }
-            } catch (error) {
-                // Silence "Failed to fetch" to avoid console noise when server is down
-                if (error instanceof TypeError && error.message === 'Failed to fetch') return;
-                console.error('Error checking for new bookings:', error);
-            }
-        };
-
-        const handleVisibilityChange = () => {
-            if (!document.hidden) {
-                checkNewBookings();
-            }
-        };
-
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-
-        // Check every 60 seconds (only when tab is visible)
-        const interval = setInterval(checkNewBookings, 60000);
-
-        // Initial check
-        checkNewBookings();
-
         return () => {
-            clearInterval(interval);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('click', handleInteraction);
             window.removeEventListener('keydown', handleInteraction);
         };
     }, []);
+
+    useEffect(() => {
+        if (!latestBookings || latestBookings.length === 0) return;
+
+        if (isFirstLoad.current) {
+            latestBookings.forEach((b) => knownBookingIds.current.add(b._id));
+            isFirstLoad.current = false;
+            return;
+        }
+
+        const freshBookings = latestBookings.filter((b) => !knownBookingIds.current.has(b._id));
+        if (freshBookings.length > 0) {
+            const latest = freshBookings[0];
+            setNewBooking(latest);
+            setOpen(true);
+
+            if (audioRef.current && hasInteractedRef.current) {
+                audioRef.current.play().catch(e => {
+                    if (e.name !== 'NotAllowedError') {
+                        console.error("Audio play failed:", e);
+                    }
+                });
+            }
+
+            freshBookings.forEach((b) => knownBookingIds.current.add(b._id));
+        }
+    }, [latestBookings]);
 
     const handleClose = () => {
         setOpen(false);

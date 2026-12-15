@@ -36,6 +36,7 @@ import Link from 'next/link';
 import { useThemeContext } from '@/context/ThemeContext';
 import { useTheme } from '@mui/material/styles';
 import { usePWA } from '@/context/PWAContext';
+import { useStaffPoll } from '@/context/StaffPollContext';
 
 import { API_ENDPOINTS } from '@/config/api';
 
@@ -54,24 +55,10 @@ const TopHeader: React.FC<TopHeaderProps> = ({ onMenuClick, showMenuIcon }) => {
     const [notifAnchorEl, setNotifAnchorEl] = useState<null | HTMLElement>(null);
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [user, setUser] = useState<{ fullName?: string; username: string; email: string } | null>(null);
-    const [notificationCount, setNotificationCount] = useState(0);
+    const { notificationCount, setNotificationCountLocal } = useStaffPoll();
     const [notifications, setNotifications] = useState<any[]>([]);
     const [notifLoading, setNotifLoading] = useState(false);
     const { installPrompt, isInstalled, showInstallPrompt } = usePWA();
-
-    const fetchNotifications = async () => {
-        try {
-            const res = await fetch(`${API_ENDPOINTS.AUTH}/notifications/count`);
-            if (res.ok) {
-                const data = await res.json();
-                setNotificationCount(data.total);
-            }
-        } catch (e) {
-            // Silence "Failed to fetch" to avoid console noise when server is down
-            if (e instanceof TypeError && e.message === 'Failed to fetch') return;
-            console.error('Error fetching notifications:', e);
-        }
-    };
 
     const fetchNotificationList = async () => {
         setNotifLoading(true);
@@ -94,26 +81,6 @@ const TopHeader: React.FC<TopHeaderProps> = ({ onMenuClick, showMenuIcon }) => {
         if (userStr) {
             try {
                 setUser(JSON.parse(userStr));
-
-                const pollIfVisible = () => {
-                    if (typeof document !== 'undefined' && document.hidden) return;
-                    fetchNotifications();
-                };
-
-                const handleVisibilityChange = () => {
-                    if (!document.hidden) {
-                        fetchNotifications();
-                    }
-                };
-
-                // Only poll if authenticated & tab is visible
-                pollIfVisible();
-                document.addEventListener('visibilitychange', handleVisibilityChange);
-                const interval = setInterval(pollIfVisible, 30000);
-                return () => {
-                    clearInterval(interval);
-                    document.removeEventListener('visibilitychange', handleVisibilityChange);
-                };
             } catch (e) {
                 console.error('Error parsing user:', e);
             }
@@ -143,7 +110,7 @@ const TopHeader: React.FC<TopHeaderProps> = ({ onMenuClick, showMenuIcon }) => {
                 method: 'POST'
             });
             if (res.ok) {
-                setNotificationCount(0);
+                setNotificationCountLocal(0);
                 setNotifications([]);
                 handleNotifClose();
             }

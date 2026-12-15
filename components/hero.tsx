@@ -23,14 +23,14 @@ import { BookingFormCard } from './BookingFormCard';
 import { TripSummaryCard } from './TripSummaryCard';
 
 const SLIDES = [
-  { src: "/hero/beautiful-woman-dress-by-waterfall.webp", alt: "Woman by waterfall" },
-  { src: "/hero/female-tourists.webp", alt: "Tourists exploring" },
-  { src: "/hero/island.webp", alt: "Tropical Island" },
-  { src: "/hero/promodhya-abeysekara-gjd-7_3Ek_w-unsplash.webp", alt: "Beach view" },
-  { src: "/hero/two-individuals-carrying-backpacks-standing-hill-gazing-lake.webp", alt: "Gazing at lake" },
-  { src: "/hero/young-woman-traveling-beach-against-backdrop-old-ship.webp", alt: "Woman by beach" },
+  { src: "/hero/srilanka-hill-country.jpg", alt: "Sri Lanka Hill Country — Nine Arch Bridge" },
+  { src: "/hero/srilanka-beach.jpg", alt: "Sri Lanka Beach — Southern Coast" },
+  { src: "/hero/srilanka-mountains.jpg", alt: "Sri Lanka Mountains — Misty Highlands" },
+  { src: "/hero/srilanka-culture.jpg", alt: "Sri Lanka Culture — Kandy Perahera" },
+  { src: "/hero/srilanka-wildlife.jpg", alt: "Sri Lanka Wildlife — Yala Leopard" },
+  { src: "/hero/srilanka-city.jpg", alt: "Sri Lanka City — Colombo Skyline" },
 ];
-const INTERVAL_MS = 6000;
+const INTERVAL_MS = 5500;
 
 const tripTypes = [
   { name: 'Drop', description: 'Single destination trip', icon: <TrendingFlat /> },
@@ -39,17 +39,59 @@ const tripTypes = [
 
 export default function HeroSection() {
   const [current, setCurrent] = useState(0);
+  const [prevSlide, setPrevSlide] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
-  const [kenKey, setKenKey] = useState(0);
   const [imagesLoaded, setImagesLoaded] = useState(false);
   const [firstImageLoaded, setFirstImageLoaded] = useState(false);
+  const [scrollParallaxY, setScrollParallaxY] = useState(0);
 
   const h = useHeroBooking();
 
-  useEffect(() => { setImagesLoaded(true); }, []);
+  useEffect(() => {
+    setImagesLoaded(true);
+    // Eagerly preload & decode all hero slides so transitions never stutter or flash
+    SLIDES.forEach((slide, idx) => {
+      const img = new window.Image();
+      img.src = slide.src;
+      if (typeof img.decode === "function") {
+        img.decode()
+          .then(() => {
+            if (idx === 0) setFirstImageLoaded(true);
+          })
+          .catch(() => {
+            if (idx === 0) setFirstImageLoaded(true);
+          });
+      } else if (idx === 0) {
+        img.onload = () => setFirstImageLoaded(true);
+      }
+    });
+    const fallbackTimer = setTimeout(() => setFirstImageLoaded(true), 300);
+    return () => clearTimeout(fallbackTimer);
+  }, []);
+
+  useEffect(() => {
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        const y = Math.min(window.scrollY || 0, 900);
+        setScrollParallaxY(y * 0.22);
+        rafId = 0;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   const next = useCallback(() => {
-    setCurrent((prev) => { const n = (prev + 1) % SLIDES.length; setKenKey((k) => k + 1); return n; });
+    setCurrent((prev) => {
+      const n = (prev + 1) % SLIDES.length;
+      setPrevSlide(prev);
+      return n;
+    });
   }, []);
 
   useEffect(() => {
@@ -97,7 +139,11 @@ export default function HeroSection() {
       };
   }, [h.isFormDirty, h.setShowBackConfirm]);
 
-  const goTo = (i: number) => { setCurrent(i); setKenKey((k) => k + 1); };
+  const goTo = (i: number) => {
+    if (i === current) return;
+    setPrevSlide(current);
+    setCurrent(i);
+  };
 
   return (
     <section
@@ -106,13 +152,62 @@ export default function HeroSection() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* SLIDE STACK */}
-      {SLIDES.map((slide, i) => (
-        <div key={i} className="absolute inset-0 transition-opacity duration-1000 ease-in-out overflow-hidden" style={{ zIndex: i === current ? 1 : 0, opacity: i === current ? 1 : 0, pointerEvents: i === current ? "auto" : "none" }}>
-          <Image src={slide.src} alt={slide.alt} fill priority={i === 0} className="object-cover" style={{ transformOrigin: "center", animation: i === current ? "kenBurns 8s ease-out forwards" : "none" }} onLoadingComplete={() => { if (i === 0) setFirstImageLoaded(true); }} />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(45,35,25,0.5) 50%, rgba(45,35,25,0.75) 100%)" }} />
-        </div>
-      ))}
+      {/* SLIDE STACK (Zero-remount GPU-composited smooth slide + zoom + scroll parallax) */}
+      <div
+        className="absolute inset-0 overflow-hidden pointer-events-none"
+        style={{
+          transform: `translate3d(0, ${scrollParallaxY}px, 0)`,
+          willChange: "transform",
+        }}
+      >
+        {SLIDES.map((slide, i) => {
+          const isActive = i === current;
+          const isPrevious = i === prevSlide && prevSlide !== current;
+          return (
+            <div
+              key={slide.src}
+              className="absolute inset-0 overflow-hidden"
+              style={{
+                zIndex: isActive ? 2 : isPrevious ? 1 : 0,
+                opacity: isActive ? 1 : isPrevious ? 1 : 0,
+                transform: isActive
+                  ? "translate3d(0, 0, 0) scale(1)"
+                  : isPrevious
+                    ? "translate3d(0, -3%, 0) scale(1.04)"
+                    : "translate3d(0, 4%, 0) scale(1.08)",
+                transition: isActive
+                  ? "opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)"
+                  : "opacity 1.1s ease-out, transform 1.4s ease-out",
+                willChange: "transform, opacity",
+              }}
+            >
+              <Image
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                priority={i === 0}
+                loading="eager"
+                decoding="async"
+                sizes="100vw"
+                className="object-cover"
+                style={{
+                  transformOrigin: "center",
+                  transform: isActive ? "scale(1.06)" : "scale(1)",
+                  transition: isActive ? "transform 6.5s ease-out" : "transform 1.2s ease-out",
+                  willChange: "transform",
+                }}
+                onLoad={() => { if (i === 0) setFirstImageLoaded(true); }}
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(15,23,28,0.42) 50%, rgba(10,18,22,0.72) 100%)",
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
 
       {/* HERO CONTENT */}
       <div className="relative flex-grow flex flex-col items-center justify-center px-4 pt-16 sm:pt-40 pb-20 text-center transition-opacity duration-500 overflow-x-hidden" style={{ zIndex: 10, opacity: firstImageLoaded ? 1 : 0 }}>
@@ -204,6 +299,14 @@ export default function HeroSection() {
         input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         input[type=number] { -moz-appearance: textfield; }
         @keyframes kenBurns { 0% { transform: scale(1); } 100% { transform: scale(1.1); } }
+        @keyframes heroCurtainReveal {
+          0% { clip-path: inset(100% 0 0 0); }
+          100% { clip-path: inset(0% 0 0 0); }
+        }
+        @keyframes heroCinematicDrift {
+          0% { transform: scale(1.12) translate3d(0, 1.5%, 0); }
+          100% { transform: scale(1.02) translate3d(0, -1%, 0); }
+        }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes scrollLineMove { 0%, 100% { opacity: 0.6; transform: scaleY(0.8); } 50% { opacity: 1; transform: scaleY(1); } }

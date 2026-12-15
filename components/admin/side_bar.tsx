@@ -51,6 +51,7 @@ import {
 import { useRouter, usePathname } from 'next/navigation';
 
 import { API_ENDPOINTS } from '@/config/api';
+import { useStaffPoll } from '@/context/StaffPollContext';
 
 const DRAWER_WIDTH = 260;
 const COLLAPSED_DRAWER_WIDTH = 72;
@@ -109,59 +110,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
     const [allowedItems, setAllowedItems] = React.useState<MenuItem[]>([]);
     const [logoutDialogOpen, setLogoutDialogOpen] = React.useState(false);
-    const [pendingRegCount, setPendingRegCount] = React.useState(0);
-    const [unpickedLeadsCount, setUnpickedLeadsCount] = React.useState(0);
+    const { pendingRegCount, unpickedLeadsCount } = useStaffPoll();
     const [webPortalOpen, setWebPortalOpen] = React.useState(true);
     const [adminPortalOpen, setAdminPortalOpen] = React.useState(true);
     const [myAttendanceOpen, setMyAttendanceOpen] = React.useState(true);
     const [hrOpen, setHrOpen] = React.useState(true);
     const [assetManagementOpen, setAssetManagementOpen] = React.useState(true);
-
-    const fetchPendingCount = async () => {
-        try {
-            const response = await fetch(`${API_ENDPOINTS.VEHICLE_REGISTRATIONS}/pending-count`);
-            if (response.ok) {
-                const data = await response.json();
-                setPendingRegCount(data.count || 0);
-            }
-        } catch (error) {}
-    };
-
-    const fetchUnpickedCount = async () => {
-        try {
-            const response = await fetch(`${API_ENDPOINTS.BOOKINGS}/unpicked-count`);
-            if (response.ok) {
-                const data = await response.json();
-                setUnpickedLeadsCount(data.count || 0);
-            }
-        } catch (error) {}
-    };
-
-    React.useEffect(() => {
-        const canSeeVehicleReg = allowedItems.some((i) => i.text === 'Vehicle Registrations');
-        const canSeeLeadInfo = allowedItems.some((i) => i.text === 'Lead Info');
-        if (!canSeeVehicleReg && !canSeeLeadInfo) return;
-
-        const pollCounts = () => {
-            if (typeof document !== 'undefined' && document.hidden) return;
-            if (canSeeVehicleReg) fetchPendingCount();
-            if (canSeeLeadInfo) fetchUnpickedCount();
-        };
-
-        const handleVisibilityChange = () => {
-            if (!document.hidden) {
-                pollCounts();
-            }
-        };
-
-        pollCounts();
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-        const interval = setInterval(pollCounts, 60000);
-        return () => {
-            clearInterval(interval);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-        };
-    }, [allowedItems]);
 
     React.useEffect(() => {
         const userStr = localStorage.getItem('staffUser');
