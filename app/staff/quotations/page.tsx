@@ -328,7 +328,19 @@ export default function QuotationsPage() {
                 return;
             }
 
-            const saved: QuotationRecord = await res.json();
+            const savedRaw: QuotationRecord = await res.json();
+            const saved: QuotationRecord = {
+                ...savedRaw,
+                discount: savedRaw.discount !== undefined ? savedRaw.discount : safeDiscount,
+                termsAndConditions:
+                    Array.isArray(savedRaw.termsAndConditions) && savedRaw.termsAndConditions.length > 0
+                        ? savedRaw.termsAndConditions
+                        : payload.termsAndConditions,
+                items:
+                    Array.isArray(savedRaw.items) && savedRaw.items.length > 0
+                        ? savedRaw.items
+                        : cleanedItems,
+            };
             const nextList = editingId
                 ? quotations.map((q) => (q._id === editingId ? saved : q))
                 : [saved, ...quotations];
@@ -560,8 +572,13 @@ export default function QuotationsPage() {
         ];
         doc.setFontSize(9.5);
         totalsRows.forEach(([label, val]) => {
-            doc.setFont('helvetica', 'normal');
-            doc.setTextColor(30, 41, 59);
+            if (label === 'Discount') {
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(185, 28, 28);
+            } else {
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(30, 41, 59);
+            }
             doc.text(label, totX + 2, totY);
             doc.text(val, totX + totW - 2, totY, { align: 'right' });
             totY += 5.6;
