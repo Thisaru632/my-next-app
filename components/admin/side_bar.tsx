@@ -40,6 +40,7 @@ import {
     ExpandMore,
     Link as LinkIcon,
     Gavel as GavelIcon,
+    Description as DescriptionIcon,
     AccessTime as AccessTimeIcon,
     Assignment as AssignmentIcon,
     CalendarMonth as CalendarMonthIcon,
@@ -104,6 +105,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
         { text: 'Staff Working Schedule', icon: <CalendarMonthIcon />, path: '/staff/working-schedule', key: 'hrSection' },
         { text: 'Leave Management', icon: <EventNoteIcon />, path: '/staff/leave-management', key: 'hrSection' },
         { text: 'Links', icon: <LinkIcon />, path: '/staff/links', key: 'dashboard' },
+        { text: 'Quotations', icon: <DescriptionIcon />, path: '/staff/quotations', key: 'dashboard' },
         { text: 'Tenders', icon: <GavelIcon />, path: 'https://tender-monitoring-tau.vercel.app/', key: 'dashboard' },
     ];
 
