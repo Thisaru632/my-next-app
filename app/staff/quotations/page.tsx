@@ -13,6 +13,7 @@ import {
     TableContainer,
     TableHead,
     TableRow,
+    TablePagination,
     IconButton,
     Tooltip,
     Dialog,
@@ -35,9 +36,19 @@ import {
     Search as SearchIcon,
     Close as CloseIcon,
     Refresh as RefreshIcon,
+    Add as AddIcon,
+    DirectionsCar as CarIcon,
 } from '@mui/icons-material';
 import jsPDF from 'jspdf';
 import { API_ENDPOINTS } from '@/config/api';
+
+interface QuotationVehicleItem {
+    vehicle: string;
+    description: string;
+    extraKm: string;
+    extraHrs: string;
+    amount: string | number;
+}
 
 interface QuotationRecord {
     _id: string;
@@ -53,6 +64,9 @@ interface QuotationRecord {
     extraKm: string;
     extraHrs: string;
     amount: number;
+    discount?: number;
+    termsAndConditions?: string[];
+    items?: QuotationVehicleItem[];
     createdBy?: string;
     createdAt?: string;
 }
@@ -86,6 +100,36 @@ const formatRate = (val: string | number) => {
     return isNaN(num) ? raw : num.toFixed(2);
 };
 
+const createEmptyVehicleRow = (): QuotationVehicleItem => ({
+    vehicle: '',
+    description: '',
+    extraKm: '',
+    extraHrs: '',
+    amount: '',
+});
+
+const getQuotationItems = (q: QuotationRecord): QuotationVehicleItem[] => {
+    if (Array.isArray(q.items) && q.items.length > 0) {
+        return q.items;
+    }
+    return [
+        {
+            vehicle: q.vehicle || '-',
+            description: q.description || '',
+            extraKm: q.extraKm || '0.00',
+            extraHrs: q.extraHrs || '0.00',
+            amount: q.amount || 0,
+        },
+    ];
+};
+
+const getQuotationTerms = (q: QuotationRecord): string[] => {
+    if (Array.isArray(q.termsAndConditions) && q.termsAndConditions.length > 0) {
+        return q.termsAndConditions;
+    }
+    return TERMS_AND_CONDITIONS;
+};
+
 export default function QuotationsPage() {
     const today = useMemo(() => formatDateYMD(new Date()), []);
     const defaultDue = useMemo(() => {
@@ -103,11 +147,9 @@ export default function QuotationsPage() {
     const [billTo, setBillTo] = useState('');
     const [fromLocation, setFromLocation] = useState('');
     const [toLocation, setToLocation] = useState('');
-    const [description, setDescription] = useState('');
-    const [vehicle, setVehicle] = useState('');
-    const [extraKm, setExtraKm] = useState('');
-    const [extraHrs, setExtraHrs] = useState('');
-    const [amount, setAmount] = useState('');
+    const [vehicleItems, setVehicleItems] = useState<QuotationVehicleItem[]>([createEmptyVehicleRow()]);
+    const [discount, setDiscount] = useState('');
+    const [termsText, setTermsText] = useState(() => TERMS_AND_CONDITIONS.join('\n'));
 
     // Table & UI state
     const [quotations, setQuotations] = useState<QuotationRecord[]>([]);
@@ -115,10 +157,26 @@ export default function QuotationsPage() {
     const [saving, setSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [search, setSearch] = useState('');
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(10);
 
     // Preview Modal
     const [previewItem, setPreviewItem] = useState<QuotationRecord | null>(null);
     const printAreaRef = useRef<HTMLDivElement | null>(null);
+
+    const liveSubtotalAmount = useMemo(() => {
+        return vehicleItems.reduce((sum, item) => {
+            const num = Number(String(item.amount || '').replace(/,/g, ''));
+            return sum + (isNaN(num) ? 0 : num);
+        }, 0);
+    }, [vehicleItems]);
+
+    const liveDiscountAmount = useMemo(() => {
+        const num = Number(String(discount || '').replace(/,/g, ''));
+        return isNaN(num) || num < 0 ? 0 : num;
+    }, [discount]);
+
+    const liveTotalAmount = Math.max(0, liveSubtotalAmount - liveDiscountAmount);
 
     const suggestNextQuotationNo = (list: QuotationRecord[]) => {
         let maxNum = 0;
@@ -159,6 +217,20 @@ export default function QuotationsPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const handleAddVehicleRow = () => {
+        setVehicleItems((prev) => [...prev, createEmptyVehicleRow()]);
+    };
+
+    const handleRemoveVehicleRow = (index: number) => {
+        setVehicleItems((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== index)));
+    };
+
+    const handleVehicleItemChange = (index: number, field: keyof QuotationVehicleItem, value: string) => {
+        setVehicleItems((prev) =>
+            prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+        );
+    };
+
     const resetForm = (nextList?: QuotationRecord[]) => {
         setEditingId(null);
         setDate(today);
@@ -168,11 +240,9 @@ export default function QuotationsPage() {
         setBillTo('');
         setFromLocation('');
         setToLocation('');
-        setDescription('');
-        setVehicle('');
-        setExtraKm('');
-        setExtraHrs('');
-        setAmount('');
+        setVehicleItems([createEmptyVehicleRow()]);
+        setDiscount('');
+        setTermsText(TERMS_AND_CONDITIONS.join('\n'));
         setErrorMsg('');
     };
 
@@ -180,16 +250,37 @@ export default function QuotationsPage() {
         e.preventDefault();
         setErrorMsg('');
 
-        if (!quotationNo.trim() || !date || !billTo.trim() || !vehicle.trim() || !amount) {
-            setErrorMsg('Please fill in Quotation No, Date, Bill To, Vehicle, and Amount.');
+        if (!quotationNo.trim() || !date || !billTo.trim()) {
+            setErrorMsg('Please fill in Quotation No, Date, and Bill To.');
             return;
         }
 
-        const numericAmount = Number(String(amount).replace(/,/g, ''));
-        if (isNaN(numericAmount) || numericAmount < 0) {
-            setErrorMsg('Please enter a valid numeric Amount.');
+        const cleanedItems = vehicleItems.map((it) => ({
+            vehicle: String(it.vehicle || '').trim(),
+            description: String(it.description || '').trim(),
+            extraKm: formatRate(it.extraKm),
+            extraHrs: formatRate(it.extraHrs),
+            amount: Number(String(it.amount || '').replace(/,/g, '')),
+        }));
+
+        if (cleanedItems.length === 0 || cleanedItems.some((it) => !it.vehicle)) {
+            setErrorMsg('Please enter a Vehicle name for every row (or remove empty rows).');
             return;
         }
+
+        if (cleanedItems.some((it) => isNaN(it.amount) || it.amount < 0)) {
+            setErrorMsg('Please enter a valid numeric Amount for every vehicle.');
+            return;
+        }
+
+        const subtotalAmount = cleanedItems.reduce((sum, it) => sum + it.amount, 0);
+        const discountNum = Number(String(discount || '').replace(/,/g, ''));
+        const safeDiscount = isNaN(discountNum) || discountNum < 0 ? 0 : discountNum;
+        const finalTotal = Math.max(0, subtotalAmount - safeDiscount);
+        const parsedTerms = termsText
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
 
         setSaving(true);
         try {
@@ -208,11 +299,14 @@ export default function QuotationsPage() {
                 billTo: billTo.trim(),
                 fromLocation: fromLocation.trim(),
                 toLocation: toLocation.trim(),
-                description: description.trim(),
-                vehicle: vehicle.trim(),
-                extraKm: formatRate(extraKm),
-                extraHrs: formatRate(extraHrs),
-                amount: numericAmount,
+                description: cleanedItems[0].description,
+                vehicle: cleanedItems.map((it) => it.vehicle).join(', '),
+                extraKm: cleanedItems[0].extraKm,
+                extraHrs: cleanedItems[0].extraHrs,
+                amount: finalTotal,
+                discount: safeDiscount,
+                termsAndConditions: parsedTerms.length > 0 ? parsedTerms : TERMS_AND_CONDITIONS,
+                items: cleanedItems,
                 createdBy,
             };
 
@@ -259,11 +353,16 @@ export default function QuotationsPage() {
         setBillTo(item.billTo || '');
         setFromLocation(item.fromLocation || '');
         setToLocation(item.toLocation || '');
-        setDescription(item.description || '');
-        setVehicle(item.vehicle || '');
-        setExtraKm(item.extraKm || '');
-        setExtraHrs(item.extraHrs || '');
-        setAmount(String(item.amount ?? ''));
+        const existingItems = getQuotationItems(item).map((it) => ({
+            vehicle: it.vehicle || '',
+            description: it.description || '',
+            extraKm: String(it.extraKm ?? ''),
+            extraHrs: String(it.extraHrs ?? ''),
+            amount: String(it.amount ?? ''),
+        }));
+        setVehicleItems(existingItems.length > 0 ? existingItems : [createEmptyVehicleRow()]);
+        setDiscount(item.discount && item.discount > 0 ? String(item.discount) : '');
+        setTermsText(getQuotationTerms(item).join('\n'));
         setErrorMsg('');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -285,8 +384,14 @@ export default function QuotationsPage() {
         }
     };
 
-    // Vector PDF generator matching the exact uploaded Quotation template
+    // Vector PDF generator matching the exact uploaded Quotation template (supports multiple vehicles, discount & custom terms)
     const handleDownloadPDF = (q: QuotationRecord) => {
+        const items = getQuotationItems(q);
+        const subtotalAmount = items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+        const discountAmount = Math.max(0, Number(q.discount) || 0);
+        const totalAmount = Math.max(0, subtotalAmount - discountAmount);
+        const termsList = getQuotationTerms(q);
+
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const pageW = doc.internal.pageSize.getWidth(); // 210
         const pageH = doc.internal.pageSize.getHeight(); // 297
@@ -380,61 +485,75 @@ export default function QuotationsPage() {
         doc.text('AMOUNT', leftX + descW + taxedW + amtW / 2, tblY + 4.8, { align: 'center' });
 
         // Route From / To
-        let curY = tblY + 15;
+        let curY = tblY + 14;
         doc.setTextColor(15, 23, 42);
         doc.setFont('helvetica', 'bolditalic');
         doc.setFontSize(10.5);
         if (q.fromLocation) {
             doc.text(`From : ${q.fromLocation}`, leftX + 2, curY);
-            curY += 6.5;
+            curY += 6;
         }
         if (q.toLocation) {
             doc.text(`To     : ${q.toLocation}`, leftX + 2, curY);
-            curY += 5;
+            curY += 4.5;
         }
         if (!q.fromLocation && !q.toLocation) {
-            curY += 8;
+            curY += 6;
         }
 
-        // Divider above Vehicle & Extra rates
+        // Divider above Vehicle rows
         doc.setDrawColor(30, 41, 59);
         doc.setLineWidth(0.35);
         doc.line(leftX, curY, leftX + contentW, curY);
 
         const vehBoxTop = curY;
-        const vehBoxH = 24;
-        // Vertical separators for Taxed & Amount
+        const perVehicleH = items.length > 3 ? 16 : 19;
+        const vehBoxH = perVehicleH * items.length;
+
+        items.forEach((item, idx) => {
+            const rowTop = vehBoxTop + idx * perVehicleH;
+            if (idx > 0) {
+                doc.setDrawColor(...borderGray);
+                doc.setLineWidth(0.25);
+                doc.line(leftX, rowTop, leftX + contentW, rowTop);
+            }
+
+            // Vehicle header line
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text(item.vehicle || '-', leftX + 2, rowTop + 6.5);
+            doc.text('Extra Km', leftX + 74, rowTop + 6.5, { align: 'center' });
+            doc.text('Extra Hrs', leftX + 108, rowTop + 6.5, { align: 'center' });
+
+            // Light gray bar for sub-row (description + extra rates + amount)
+            doc.setFillColor(244, 246, 250);
+            doc.rect(leftX + 0.3, rowTop + 9.2, descW - 0.6, perVehicleH - 10.5, 'F');
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.text(item.description || '-', leftX + 2, rowTop + perVehicleH - 3.2);
+            doc.text(formatRate(item.extraKm), leftX + 74, rowTop + perVehicleH - 3.2, { align: 'center' });
+            doc.text(formatRate(item.extraHrs), leftX + 108, rowTop + perVehicleH - 3.2, { align: 'center' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.text(formatCurrency(item.amount), leftX + contentW - 2, rowTop + perVehicleH - 3.2, { align: 'right' });
+        });
+
+        // Vertical separators & bottom border for Vehicle box
+        doc.setDrawColor(30, 41, 59);
+        doc.setLineWidth(0.35);
         doc.line(leftX + descW, vehBoxTop, leftX + descW, vehBoxTop + vehBoxH);
         doc.line(leftX + descW + taxedW, vehBoxTop, leftX + descW + taxedW, vehBoxTop + vehBoxH);
         doc.line(leftX, vehBoxTop + vehBoxH, leftX + contentW, vehBoxTop + vehBoxH);
-
-        // Vehicle Row
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.setTextColor(15, 23, 42);
-        doc.text(q.vehicle || '-', leftX + 2, vehBoxTop + 9);
-        doc.text('Extra Km', leftX + 74, vehBoxTop + 9, { align: 'center' });
-        doc.text('Extra Hrs', leftX + 108, vehBoxTop + 9, { align: 'center' });
-
-        // Light gray bar for sub-row (description + extra rates + amount)
-        doc.setFillColor(244, 246, 250);
-        doc.rect(leftX + 0.3, vehBoxTop + 13, descW - 0.6, 8, 'F');
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.text(q.description || '-', leftX + 2, vehBoxTop + 18.5);
-        doc.text(formatRate(q.extraKm), leftX + 74, vehBoxTop + 18.5, { align: 'center' });
-        doc.text(formatRate(q.extraHrs), leftX + 108, vehBoxTop + 18.5, { align: 'center' });
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.text(formatCurrency(q.amount), leftX + contentW - 2, vehBoxTop + 18.5, { align: 'right' });
 
         // Totals Block (Right side)
         const totX = leftX + descW;
         const totW = taxedW + amtW;
         let totY = vehBoxTop + vehBoxH + 6;
         const totalsRows: [string, string][] = [
-            ['Subtotal', formatCurrency(q.amount)],
+            ['Subtotal', formatCurrency(subtotalAmount)],
+            ...(discountAmount > 0 ? [['Discount', `- ${formatCurrency(discountAmount)}`] as [string, string]] : []),
             ['Taxable', '0.00'],
             ['Tax rate', '0.00%'],
             ['Tax due', '0.00'],
@@ -445,58 +564,58 @@ export default function QuotationsPage() {
             doc.setTextColor(30, 41, 59);
             doc.text(label, totX + 2, totY);
             doc.text(val, totX + totW - 2, totY, { align: 'right' });
-            totY += 6;
+            totY += 5.6;
         });
 
         // TOTAL Navy Bar
-        totY += 2;
+        totY += 1.5;
         doc.setFillColor(...navy);
-        doc.rect(totX, totY - 4.5, totW, 7.5, 'F');
+        doc.rect(totX, totY - 4.3, totW, 7.2, 'F');
         doc.setTextColor(255, 255, 255);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10.5);
         doc.text('TOTAL', totX + 2, totY + 0.8);
-        doc.text(formatCurrency(q.amount), totX + totW - 2, totY + 0.8, { align: 'right' });
+        doc.text(formatCurrency(totalAmount), totX + totW - 2, totY + 0.8, { align: 'right' });
 
         // Fixed Terms and Conditions
-        const termsY = Math.max(totY + 14, 178);
+        const termsY = Math.max(totY + 10, 178);
         doc.setFillColor(...navy);
-        doc.rect(leftX, termsY, contentW, 7.5, 'F');
+        doc.rect(leftX, termsY, contentW, 7.2, 'F');
         doc.setTextColor(255, 255, 255);
         doc.setFont('times', 'bold');
-        doc.setFontSize(12);
-        doc.text('Terms and Conditions', leftX + contentW / 2, termsY + 5.2, { align: 'center' });
+        doc.setFontSize(11.5);
+        doc.text('Terms and Conditions', leftX + contentW / 2, termsY + 5, { align: 'center' });
 
         doc.setTextColor(25, 25, 25);
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.2);
-        let ty = termsY + 14;
-        TERMS_AND_CONDITIONS.forEach((line) => {
+        doc.setFontSize(9);
+        let ty = termsY + 13;
+        termsList.forEach((line) => {
             const wrapped = doc.splitTextToSize(line, contentW - 4);
             doc.text(wrapped, leftX + 1.5, ty);
-            ty += wrapped.length * 5.2 + 2.5;
+            ty += wrapped.length * 4.8 + 2;
         });
 
         // Fixed Footer Box
-        const footY = Math.min(ty + 6, pageH - 42);
+        const footY = Math.min(ty + 4, pageH - 40);
         doc.setFillColor(...lightGray);
         doc.setDrawColor(...navy);
         doc.setLineWidth(0.5);
-        doc.rect(leftX, footY, contentW, 24, 'FD');
+        doc.rect(leftX, footY, contentW, 23, 'FD');
 
         doc.setTextColor(30, 41, 59);
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.5);
-        doc.text('If you have any questions about this Quotation, please contact', leftX + contentW / 2, footY + 6.5, { align: 'center' });
+        doc.setFontSize(9.2);
+        doc.text('If you have any questions about this Quotation, please contact', leftX + contentW / 2, footY + 6.2, { align: 'center' });
 
         doc.setTextColor(...navy);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9.8);
-        doc.text('Raveesha 0705361361/user20.senucabs@gmail.com', leftX + contentW / 2, footY + 12.8, { align: 'center' });
+        doc.setFontSize(9.5);
+        doc.text('Raveesha 0705361361/user20.senucabs@gmail.com', leftX + contentW / 2, footY + 12.2, { align: 'center' });
 
         doc.setFont('times', 'bold');
-        doc.setFontSize(13.5);
-        doc.text('Thank You For Your Business!', leftX + contentW / 2, footY + 20.5, { align: 'center' });
+        doc.setFontSize(13);
+        doc.text('Thank You For Your Business!', leftX + contentW / 2, footY + 19.5, { align: 'center' });
 
         const safeFileName = `Quotation_${(q.quotationNo || 'Senu').replace(/[^a-zA-Z0-9_-]/g, '_')}_${(q.billTo || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
         doc.save(safeFileName);
@@ -531,17 +650,42 @@ export default function QuotationsPage() {
     const filteredQuotations = useMemo(() => {
         if (!search.trim()) return quotations;
         const q = search.trim().toLowerCase();
-        return quotations.filter(
-            (item) =>
+        return quotations.filter((item) => {
+            const itemVehicles = getQuotationItems(item)
+                .map((it) => `${it.vehicle} ${it.description}`)
+                .join(' ')
+                .toLowerCase();
+            return (
                 (item.quotationNo || '').toLowerCase().includes(q) ||
                 (item.billTo || '').toLowerCase().includes(q) ||
                 (item.vehicle || '').toLowerCase().includes(q) ||
+                itemVehicles.includes(q) ||
                 (item.fromLocation || '').toLowerCase().includes(q) ||
                 (item.toLocation || '').toLowerCase().includes(q) ||
-                (item.description || '').toLowerCase().includes(q) ||
                 (item.date || '').toLowerCase().includes(q)
-        );
+            );
+        });
     }, [quotations, search]);
+
+    const paginatedQuotations = useMemo(() => {
+        const start = page * rowsPerPage;
+        return filteredQuotations.slice(start, start + rowsPerPage);
+    }, [filteredQuotations, page, rowsPerPage]);
+
+    useEffect(() => {
+        setPage(0);
+    }, [search]);
+
+    useEffect(() => {
+        const maxPage = Math.max(0, Math.ceil(filteredQuotations.length / rowsPerPage) - 1);
+        if (page > maxPage) setPage(maxPage);
+    }, [filteredQuotations.length, rowsPerPage, page]);
+
+    const previewItems = previewItem ? getQuotationItems(previewItem) : [];
+    const previewSubtotal = previewItems.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+    const previewDiscount = Math.max(0, Number(previewItem?.discount) || 0);
+    const previewTotal = Math.max(0, previewSubtotal - previewDiscount);
+    const previewTerms = previewItem ? getQuotationTerms(previewItem) : TERMS_AND_CONDITIONS;
 
     return (
         <Box sx={{ maxWidth: 1380, mx: 'auto', pb: 6 }}>
@@ -590,6 +734,7 @@ export default function QuotationsPage() {
                 )}
 
                 <Box component="form" onSubmit={handleGenerate}>
+                    {/* Customer & Trip Info */}
                     <Box
                         sx={{
                             display: 'grid',
@@ -644,6 +789,7 @@ export default function QuotationsPage() {
                             value={fromLocation}
                             onChange={(e) => setFromLocation(e.target.value)}
                             placeholder="e.g. Colombo Bandaranaike International Airport"
+                            sx={{ gridColumn: { md: 'span 2' } }}
                         />
                         <TextField
                             label="To (Destination / Tour)"
@@ -652,45 +798,203 @@ export default function QuotationsPage() {
                             onChange={(e) => setToLocation(e.target.value)}
                             placeholder="e.g. Sri lanka Tour"
                         />
-                        <TextField
-                            label="Description (Km & Hrs)"
-                            size="small"
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder="e.g. 1200 Km & 187Hr"
-                        />
+                    </Box>
 
+                    {/* Multi-Vehicle Pricing Section */}
+                    <Box
+                        sx={{
+                            mt: 3,
+                            p: 2.5,
+                            borderRadius: 2.5,
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            bgcolor: 'action.hover',
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <CarIcon sx={{ color: '#0b2e59', fontSize: 22 }} />
+                                <Typography variant="subtitle1" fontWeight={700}>
+                                    Vehicles &amp; Pricing ({vehicleItems.length})
+                                </Typography>
+                            </Box>
+                            <Button
+                                type="button"
+                                size="small"
+                                variant="outlined"
+                                startIcon={<AddIcon />}
+                                onClick={handleAddVehicleRow}
+                                sx={{
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    borderRadius: 2,
+                                    borderColor: '#0b2e59',
+                                    color: '#0b2e59',
+                                    '&:hover': { borderColor: '#082344', bgcolor: 'rgba(11,46,89,0.06)' },
+                                }}
+                            >
+                                Add Another Vehicle
+                            </Button>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                            {vehicleItems.map((item, idx) => (
+                                <Paper
+                                    key={idx}
+                                    elevation={0}
+                                    sx={{
+                                        p: 1.75,
+                                        borderRadius: 2,
+                                        border: '1px solid',
+                                        borderColor: 'divider',
+                                        bgcolor: 'background.paper',
+                                    }}
+                                >
+                                    <Box
+                                        sx={{
+                                            display: 'grid',
+                                            gridTemplateColumns: {
+                                                xs: '1fr',
+                                                sm: 'repeat(2, 1fr)',
+                                                md: '1.6fr 1.4fr 0.85fr 0.85fr 1fr auto',
+                                            },
+                                            gap: 1.5,
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        <TextField
+                                            label={`Vehicle ${idx + 1}`}
+                                            size="small"
+                                            required
+                                            value={item.vehicle}
+                                            onChange={(e) => handleVehicleItemChange(idx, 'vehicle', e.target.value)}
+                                            placeholder="e.g. KDH HIGH ROOF VAN | 14 Seater"
+                                        />
+                                        <TextField
+                                            label="Description (Km & Hrs)"
+                                            size="small"
+                                            value={item.description}
+                                            onChange={(e) => handleVehicleItemChange(idx, 'description', e.target.value)}
+                                            placeholder="e.g. 1200 Km & 187Hr"
+                                        />
+                                        <TextField
+                                            label="Extra Km"
+                                            size="small"
+                                            value={item.extraKm}
+                                            onChange={(e) => handleVehicleItemChange(idx, 'extraKm', e.target.value)}
+                                            placeholder="148.00"
+                                        />
+                                        <TextField
+                                            label="Extra Hrs"
+                                            size="small"
+                                            value={item.extraHrs}
+                                            onChange={(e) => handleVehicleItemChange(idx, 'extraHrs', e.target.value)}
+                                            placeholder="540.00"
+                                        />
+                                        <TextField
+                                            label="Amount"
+                                            type="number"
+                                            size="small"
+                                            required
+                                            value={item.amount}
+                                            onChange={(e) => handleVehicleItemChange(idx, 'amount', e.target.value)}
+                                            placeholder="189600"
+                                            inputProps={{ step: '0.01', min: '0' }}
+                                        />
+                                        <Tooltip title={vehicleItems.length <= 1 ? 'At least one vehicle required' : 'Remove Vehicle'}>
+                                            <span>
+                                                <IconButton
+                                                    size="small"
+                                                    color="error"
+                                                    disabled={vehicleItems.length <= 1}
+                                                    onClick={() => handleRemoveVehicleRow(idx)}
+                                                >
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            </span>
+                                        </Tooltip>
+                                    </Box>
+                                </Paper>
+                            ))}
+                        </Box>
+
+                        {/* Discount & Live Total Bar */}
+                        <Box
+                            sx={{
+                                mt: 2,
+                                pt: 2,
+                                borderTop: '1px dashed',
+                                borderColor: 'divider',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: 2,
+                            }}
+                        >
+                            <TextField
+                                label="Discount (Optional)"
+                                type="number"
+                                size="small"
+                                value={discount}
+                                onChange={(e) => setDiscount(e.target.value)}
+                                placeholder="e.g. 5000"
+                                inputProps={{ step: '0.01', min: '0' }}
+                                sx={{ width: { xs: '100%', sm: 220 }, bgcolor: 'background.paper' }}
+                            />
+
+                            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+                                <Typography variant="body2" fontWeight={600} color="text.secondary">
+                                    Subtotal: <strong>{formatCurrency(liveSubtotalAmount)}</strong>
+                                </Typography>
+                                {liveDiscountAmount > 0 && (
+                                    <Typography variant="body2" fontWeight={600} sx={{ color: '#dc2626' }}>
+                                        Discount: <strong>- {formatCurrency(liveDiscountAmount)}</strong>
+                                    </Typography>
+                                )}
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <Typography variant="body2" fontWeight={700} color="text.secondary">
+                                        Total:
+                                    </Typography>
+                                    <Chip
+                                        label={formatCurrency(liveTotalAmount)}
+                                        sx={{
+                                            bgcolor: '#0b2e59',
+                                            color: '#ffffff',
+                                            fontWeight: 800,
+                                            fontSize: '0.95rem',
+                                            px: 1,
+                                        }}
+                                    />
+                                </Box>
+                            </Box>
+                        </Box>
+                    </Box>
+
+                    {/* Editable Terms and Conditions */}
+                    <Box sx={{ mt: 3 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                            <Typography variant="subtitle2" fontWeight={700}>
+                                Terms and Conditions (one per line)
+                            </Typography>
+                            <Button
+                                type="button"
+                                size="small"
+                                onClick={() => setTermsText(TERMS_AND_CONDITIONS.join('\n'))}
+                                sx={{ textTransform: 'none', fontSize: '0.78rem', fontWeight: 600 }}
+                            >
+                                Reset Default Terms
+                            </Button>
+                        </Box>
                         <TextField
-                            label="Vehicle"
+                            multiline
+                            minRows={4}
+                            maxRows={10}
+                            fullWidth
                             size="small"
-                            required
-                            value={vehicle}
-                            onChange={(e) => setVehicle(e.target.value)}
-                            placeholder="e.g. KDH HIGH ROOF VAN | 14 Seater"
-                        />
-                        <TextField
-                            label="Extra Km Rate"
-                            size="small"
-                            value={extraKm}
-                            onChange={(e) => setExtraKm(e.target.value)}
-                            placeholder="e.g. 148.00"
-                        />
-                        <TextField
-                            label="Extra Hrs Rate"
-                            size="small"
-                            value={extraHrs}
-                            onChange={(e) => setExtraHrs(e.target.value)}
-                            placeholder="e.g. 540.00"
-                        />
-                        <TextField
-                            label="Amount"
-                            type="number"
-                            size="small"
-                            required
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                            placeholder="e.g. 189600"
-                            inputProps={{ step: '0.01', min: '0' }}
+                            value={termsText}
+                            onChange={(e) => setTermsText(e.target.value)}
+                            placeholder="Enter each term or condition on a new line..."
                         />
                     </Box>
 
@@ -790,6 +1094,7 @@ export default function QuotationsPage() {
                         <CircularProgress />
                     </Box>
                 ) : (
+                    <>
                     <TableContainer>
                         <Table size="small">
                             <TableHead>
@@ -797,7 +1102,7 @@ export default function QuotationsPage() {
                                     <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Quotation #</TableCell>
                                     <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Date / Due Date</TableCell>
                                     <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Bill To (Customer)</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Vehicle</TableCell>
+                                    <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Vehicle(s)</TableCell>
                                     <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Route / Description</TableCell>
                                     <TableCell sx={{ fontWeight: 700, py: 1.5 }}>Extra Km / Hrs</TableCell>
                                     <TableCell sx={{ fontWeight: 700, py: 1.5 }} align="right">Amount</TableCell>
@@ -812,79 +1117,114 @@ export default function QuotationsPage() {
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    filteredQuotations.map((q) => (
-                                        <TableRow key={q._id} hover>
-                                            <TableCell sx={{ fontWeight: 700, color: '#0b2e59', whiteSpace: 'nowrap' }}>
-                                                {q.quotationNo}
-                                            </TableCell>
-                                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                                <Typography variant="body2" fontWeight={600}>{q.date}</Typography>
-                                                {q.dueDate && (
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        Due: {q.dueDate}
+                                    paginatedQuotations.map((q) => {
+                                        const qItems = getQuotationItems(q);
+                                        const qSubtotal = qItems.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+                                        const qDiscount = Math.max(0, Number(q.discount) || 0);
+                                        const qTotal = Math.max(0, qSubtotal - qDiscount);
+                                        return (
+                                            <TableRow key={q._id} hover>
+                                                <TableCell sx={{ fontWeight: 700, color: '#0b2e59', whiteSpace: 'nowrap' }}>
+                                                    {q.quotationNo}
+                                                </TableCell>
+                                                <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                                    <Typography variant="body2" fontWeight={600}>{q.date}</Typography>
+                                                    {q.dueDate && (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            Due: {q.dueDate}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2" fontWeight={700}>{q.billTo}</Typography>
+                                                    {q.customerId && (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            ID: {q.customerId}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+                                                        {qItems.map((it, idx) => (
+                                                            <Typography key={idx} variant="body2" fontWeight={600} sx={{ lineHeight: 1.3 }}>
+                                                                {it.vehicle}
+                                                            </Typography>
+                                                        ))}
+                                                    </Box>
+                                                </TableCell>
+                                                <TableCell sx={{ maxWidth: 260 }}>
+                                                    {(q.fromLocation || q.toLocation) && (
+                                                        <Typography variant="caption" display="block" fontWeight={600}>
+                                                            {q.fromLocation || '-'} → {q.toLocation || '-'}
+                                                        </Typography>
+                                                    )}
+                                                    {qItems.map((it, idx) =>
+                                                        it.description ? (
+                                                            <Typography key={idx} variant="caption" color="text.secondary" display="block">
+                                                                {qItems.length > 1 ? `${it.vehicle}: ` : ''}{it.description}
+                                                            </Typography>
+                                                        ) : null
+                                                    )}
+                                                </TableCell>
+                                                <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                                    {qItems.map((it, idx) => (
+                                                        <Typography key={idx} variant="caption" display="block">
+                                                            Km: <strong>{formatRate(it.extraKm)}</strong> | Hrs: <strong>{formatRate(it.extraHrs)}</strong>
+                                                        </Typography>
+                                                    ))}
+                                                </TableCell>
+                                                <TableCell align="right" sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>
+                                                    <Typography variant="body2" fontWeight={800}>
+                                                        {formatCurrency(qTotal)}
                                                     </Typography>
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Typography variant="body2" fontWeight={700}>{q.billTo}</Typography>
-                                                {q.customerId && (
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        ID: {q.customerId}
-                                                    </Typography>
-                                                )}
-                                            </TableCell>
-                                            <TableCell sx={{ fontWeight: 600 }}>{q.vehicle}</TableCell>
-                                            <TableCell sx={{ maxWidth: 260 }}>
-                                                {(q.fromLocation || q.toLocation) && (
-                                                    <Typography variant="caption" display="block" fontWeight={600}>
-                                                        {q.fromLocation || '-'} → {q.toLocation || '-'}
-                                                    </Typography>
-                                                )}
-                                                {q.description && (
-                                                    <Typography variant="caption" color="text.secondary" display="block">
-                                                        {q.description}
-                                                    </Typography>
-                                                )}
-                                            </TableCell>
-                                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                                <Typography variant="caption" display="block">
-                                                    Km: <strong>{formatRate(q.extraKm)}</strong>
-                                                </Typography>
-                                                <Typography variant="caption" display="block">
-                                                    Hrs: <strong>{formatRate(q.extraHrs)}</strong>
-                                                </Typography>
-                                            </TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>
-                                                {formatCurrency(q.amount)}
-                                            </TableCell>
-                                            <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
-                                                <Tooltip title="View Quotation Template">
-                                                    <IconButton size="small" color="primary" onClick={() => setPreviewItem(q)}>
-                                                        <ViewIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Download PDF">
-                                                    <IconButton size="small" sx={{ color: '#dc2626' }} onClick={() => handleDownloadPDF(q)}>
-                                                        <PdfIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Edit Quotation">
-                                                    <IconButton size="small" color="info" onClick={() => handleEdit(q)}>
-                                                        <EditIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                                <Tooltip title="Delete Quotation">
-                                                    <IconButton size="small" color="error" onClick={() => handleDelete(q._id)}>
-                                                        <DeleteIcon fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
+                                                    {qDiscount > 0 && (
+                                                        <Typography variant="caption" sx={{ color: '#dc2626', display: 'block' }}>
+                                                            Disc: -{formatCurrency(qDiscount)}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
+                                                    <Tooltip title="View Quotation Template">
+                                                        <IconButton size="small" color="primary" onClick={() => setPreviewItem(q)}>
+                                                            <ViewIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                    <Tooltip title="Download PDF">
+                                                        <IconButton size="small" sx={{ color: '#dc2626' }} onClick={() => handleDownloadPDF(q)}>
+                                                            <PdfIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                    <Tooltip title="Edit Quotation">
+                                                        <IconButton size="small" color="info" onClick={() => handleEdit(q)}>
+                                                            <EditIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                    <Tooltip title="Delete Quotation">
+                                                        <IconButton size="small" color="error" onClick={() => handleDelete(q._id)}>
+                                                            <DeleteIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })
                                 )}
                             </TableBody>
                         </Table>
                     </TableContainer>
+                    <TablePagination
+                        component="div"
+                        count={filteredQuotations.length}
+                        page={page}
+                        onPageChange={(_, newPage) => setPage(newPage)}
+                        rowsPerPage={rowsPerPage}
+                        onRowsPerPageChange={(e) => {
+                            setRowsPerPage(parseInt(e.target.value, 10));
+                            setPage(0);
+                        }}
+                        rowsPerPageOptions={[5, 10, 25, 50]}
+                    />
+                    </>
                 )}
             </Paper>
 
@@ -997,7 +1337,7 @@ export default function QuotationsPage() {
                                     </div>
                                 </div>
 
-                                {/* Main Description / Taxed / Amount Table */}
+                                {/* Main Description / Taxed / Amount Table (Supports Multiple Vehicles) */}
                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', marginBottom: '8px' }}>
                                     <thead>
                                         <tr style={{ backgroundColor: '#0b2e59', color: '#ffffff' }}>
@@ -1021,30 +1361,35 @@ export default function QuotationsPage() {
                                                 )}
                                             </td>
                                         </tr>
-                                        <tr>
-                                            <td style={{ padding: '10px 8px 6px', borderRight: '1.5px solid #1e293b' }}>
-                                                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', alignItems: 'center', gap: '8px' }}>
-                                                    <span>{previewItem.vehicle}</span>
-                                                    <span style={{ textAlign: 'center' }}>Extra Km</span>
-                                                    <span style={{ textAlign: 'center' }}>Extra Hrs</span>
-                                                </div>
-                                            </td>
-                                            <td style={{ borderRight: '1.5px solid #1e293b' }} />
-                                            <td />
-                                        </tr>
-                                        <tr style={{ borderBottom: '1.5px solid #1e293b' }}>
-                                            <td style={{ padding: '6px 8px 10px', backgroundColor: '#f4f6fa', borderRight: '1.5px solid #1e293b' }}>
-                                                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', alignItems: 'center', gap: '8px' }}>
-                                                    <span>{previewItem.description || '-'}</span>
-                                                    <span style={{ textAlign: 'center' }}>{formatRate(previewItem.extraKm)}</span>
-                                                    <span style={{ textAlign: 'center' }}>{formatRate(previewItem.extraHrs)}</span>
-                                                </div>
-                                            </td>
-                                            <td style={{ borderRight: '1.5px solid #1e293b' }} />
-                                            <td style={{ padding: '6px 8px 10px', textAlign: 'right', fontWeight: 700, fontSize: '15px' }}>
-                                                {formatCurrency(previewItem.amount)}
-                                            </td>
-                                        </tr>
+
+                                        {previewItems.map((it, idx) => (
+                                            <React.Fragment key={idx}>
+                                                <tr style={idx > 0 ? { borderTop: '1px solid #cbd5e1' } : undefined}>
+                                                    <td style={{ padding: '10px 8px 6px', borderRight: '1.5px solid #1e293b' }}>
+                                                        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', alignItems: 'center', gap: '8px' }}>
+                                                            <span>{it.vehicle}</span>
+                                                            <span style={{ textAlign: 'center' }}>Extra Km</span>
+                                                            <span style={{ textAlign: 'center' }}>Extra Hrs</span>
+                                                        </div>
+                                                    </td>
+                                                    <td style={{ borderRight: '1.5px solid #1e293b' }} />
+                                                    <td />
+                                                </tr>
+                                                <tr style={idx === previewItems.length - 1 ? { borderBottom: '1.5px solid #1e293b' } : undefined}>
+                                                    <td style={{ padding: '6px 8px 10px', backgroundColor: '#f4f6fa', borderRight: '1.5px solid #1e293b' }}>
+                                                        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', alignItems: 'center', gap: '8px' }}>
+                                                            <span>{it.description || '-'}</span>
+                                                            <span style={{ textAlign: 'center' }}>{formatRate(it.extraKm)}</span>
+                                                            <span style={{ textAlign: 'center' }}>{formatRate(it.extraHrs)}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td style={{ borderRight: '1.5px solid #1e293b' }} />
+                                                    <td style={{ padding: '6px 8px 10px', textAlign: 'right', fontWeight: 700, fontSize: '15px' }}>
+                                                        {formatCurrency(it.amount)}
+                                                    </td>
+                                                </tr>
+                                            </React.Fragment>
+                                        ))}
                                     </tbody>
                                 </table>
 
@@ -1054,8 +1399,16 @@ export default function QuotationsPage() {
                                         <tbody>
                                             <tr>
                                                 <td style={{ padding: '3px 6px' }}>Subtotal</td>
-                                                <td style={{ padding: '3px 6px', textAlign: 'right' }}>{formatCurrency(previewItem.amount)}</td>
+                                                <td style={{ padding: '3px 6px', textAlign: 'right' }}>{formatCurrency(previewSubtotal)}</td>
                                             </tr>
+                                            {previewDiscount > 0 && (
+                                                <tr>
+                                                    <td style={{ padding: '3px 6px', color: '#b91c1c', fontWeight: 600 }}>Discount</td>
+                                                    <td style={{ padding: '3px 6px', textAlign: 'right', color: '#b91c1c', fontWeight: 600 }}>
+                                                        - {formatCurrency(previewDiscount)}
+                                                    </td>
+                                                </tr>
+                                            )}
                                             <tr>
                                                 <td style={{ padding: '3px 6px' }}>Taxable</td>
                                                 <td style={{ padding: '3px 6px', textAlign: 'right' }}>0.00</td>
@@ -1070,7 +1423,7 @@ export default function QuotationsPage() {
                                             </tr>
                                             <tr style={{ backgroundColor: '#0b2e59', color: '#ffffff', fontWeight: 700, fontSize: '14px' }}>
                                                 <td style={{ padding: '6px 8px' }}>TOTAL</td>
-                                                <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatCurrency(previewItem.amount)}</td>
+                                                <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatCurrency(previewTotal)}</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -1092,7 +1445,7 @@ export default function QuotationsPage() {
                                     Terms and Conditions
                                 </div>
                                 <div style={{ fontSize: '12.5px', lineHeight: 1.85, color: '#111827', marginBottom: '18px' }}>
-                                    {TERMS_AND_CONDITIONS.map((line, i) => (
+                                    {previewTerms.map((line, i) => (
                                         <div key={i}>{line}</div>
                                     ))}
                                 </div>
