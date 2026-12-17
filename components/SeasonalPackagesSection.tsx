@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -267,6 +268,17 @@ export default function SeasonalPackagesSection() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Explore Button under the Adam's Peak Package Card */}
+        <div className="mt-8 flex justify-center">
+          <Link
+            href="/offers/adams-peak"
+            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95"
+          >
+            <span>Explore</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </div>
 
