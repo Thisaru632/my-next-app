@@ -39,7 +39,6 @@ import {
     Add as AddIcon,
     DirectionsCar as CarIcon,
 } from '@mui/icons-material';
-import jsPDF from 'jspdf';
 import { API_ENDPOINTS } from '@/config/api';
 
 interface QuotationVehicleItem {
@@ -396,8 +395,9 @@ export default function QuotationsPage() {
         }
     };
 
-    // Vector PDF generator matching the exact uploaded Quotation template (supports multiple vehicles, discount & custom terms)
-    const handleDownloadPDF = (q: QuotationRecord) => {
+    // Vector PDF generator matching the exact uploaded Quotation template (dynamically loads jsPDF on click)
+    const handleDownloadPDF = async (q: QuotationRecord) => {
+        const { default: jsPDF } = await import('jspdf');
         const items = getQuotationItems(q);
         const subtotalAmount = items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
         const discountAmount = Math.max(0, Number(q.discount) || 0);

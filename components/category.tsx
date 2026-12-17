@@ -104,6 +104,8 @@ const SERVICES: ServiceData[] = [
 export default function ServicesSection() {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [hasPreloaded, setHasPreloaded] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const autoRef = useRef<NodeJS.Timeout | null>(null);
   const total = SERVICES.length;
 
@@ -116,15 +118,38 @@ export default function ServicesSection() {
   }, [total]);
 
   useEffect(() => {
-    // Eagerly preload & decode all journey images for stutter-free transitions
-    SERVICES.forEach((svc) => {
-      const img = new window.Image();
-      img.src = svc.bgImage;
-      if (typeof img.decode === "function") {
-        img.decode().catch(() => {});
-      }
-    });
-  }, []);
+    const el = sectionRef.current;
+    if (!el || hasPreloaded) return;
+
+    const triggerPreload = () => {
+      setHasPreloaded(true);
+      SERVICES.forEach((svc) => {
+        const img = new window.Image();
+        img.src = svc.bgImage;
+        if (typeof img.decode === "function") {
+          img.decode().catch(() => {});
+        }
+      });
+    };
+
+    if (typeof IntersectionObserver === "undefined") {
+      triggerPreload();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          triggerPreload();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasPreloaded]);
 
   useEffect(() => {
     if (paused) return;
@@ -149,6 +174,7 @@ export default function ServicesSection() {
 
   return (
     <section
+      ref={sectionRef}
       className="relative w-full min-h-[680px] sm:min-h-[720px] lg:min-h-[760px] overflow-hidden bg-[#0a1419] flex flex-col justify-between"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -185,7 +211,7 @@ export default function ServicesSection() {
             <img
               src={svc.bgImage}
               alt={svc.title}
-              loading="eager"
+              loading={hasPreloaded ? "eager" : "lazy"}
               decoding="async"
               className="w-full h-full object-cover"
               style={{
@@ -320,7 +346,7 @@ export default function ServicesSection() {
                       <img
                         src={cardSvc.bgImage}
                         alt={cardSvc.title}
-                        loading="eager"
+                        loading={hasPreloaded ? "eager" : "lazy"}
                         decoding="async"
                         className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                       />
