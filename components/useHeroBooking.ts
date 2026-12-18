@@ -1,5 +1,5 @@
  "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useUser } from '@/context/UserContext';
 import { useJsApiLoader } from '@react-google-maps/api';
 import jsPDF from 'jspdf';
@@ -64,6 +64,21 @@ const sampleVehicles = {
     ]
   },
 };
+
+// No passenger details, addresses or booking identifiers enter Analytics.
+function trackBookingStep(event: 'booking_started' | 'generate_lead') {
+  try {
+    const analytics = window as Window & {
+      gtag?: (command: 'event', name: string, params: Record<string, string>) => void;
+    };
+    analytics.gtag?.('event', event, {
+      send_to: 'G-XLFGPBK4XF',
+      form_name: 'ride_request',
+    });
+  } catch {
+    // Analytics must never interrupt a booking.
+  }
+}
 
 export function useHeroBooking() {
   const { user } = useUser();
@@ -144,6 +159,15 @@ export function useHeroBooking() {
   const [openVehicleDialog, setOpenVehicleDialog] = useState(false);
   const [openTripTypeDialog, setOpenTripTypeDialog] = useState(false);
   const [openPersonalDialog, setOpenPersonalDialog] = useState(false);
+  const bookingStep = useRef<'idle' | 'started' | 'submitted'>('idle');
+  useEffect(() => {
+    if (!openPersonalDialog) {
+      if (!requestSent) bookingStep.current = 'idle';
+    } else if (!requestSent && bookingStep.current === 'idle') {
+      bookingStep.current = 'started';
+      trackBookingStep('booking_started');
+    }
+  }, [openPersonalDialog, requestSent]);
   const [showExtraPrices, setShowExtraPrices] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -1336,6 +1360,11 @@ export function useHeroBooking() {
       if (response.ok) {
         const result = await response.json();
         setSubmittedBookingData({ formData: { ...formData }, totalPrice, rawTotalPrice, basePriceBeforeAdjustment, provinceAdjustmentAmount, seasonalAdjustmentAmount, appliedPromo, bookingRefNo: result.customId || result._id, nightSurcharge, matchedPackage, routeDistance, routeDuration, discount: discountAmount });
+        // A saved request is a lead. Staff confirm the hire separately.
+        if (response.status === 201 && (result.customId || result._id) && bookingStep.current !== 'submitted') {
+          bookingStep.current = 'submitted';
+          trackBookingStep('generate_lead');
+        }
         setRequestSent(true);
         sessionStorage.removeItem('promo_claimed');
         window.dispatchEvent(new CustomEvent('promo-updated'));
