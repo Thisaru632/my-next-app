@@ -12,14 +12,17 @@ export default function SenuCabsBooking() {
     function report() {
       if (!panel || window.parent === window) return;
       const height = Math.ceil(panel.getBoundingClientRect().height);
+      const summary = !!panel.querySelector("#trip-summary-section > div");
       for (const origin of ["https://senucabs.com","https://www.senucabs.com"]) {
-        window.parent.postMessage({type:"senu:height", height},origin);
+        window.parent.postMessage({type:"senu:height", height, summary},origin);
       }
     }
     const resize = new ResizeObserver(report);
     resize.observe(panel);
+    const changes = new MutationObserver(report);
+    changes.observe(panel, {childList:true, subtree:true});
     report();
-    return () => resize.disconnect();
+    return () => { resize.disconnect(); changes.disconnect(); };
   }, []);
 
   return <div id="sc-book" ref={root}>
@@ -47,6 +50,13 @@ export default function SenuCabsBooking() {
       #sc-book .grid-cols-1 {grid-template-columns:1.55fr 1fr}
       #sc-book #trip-summary-section:empty {display:none}
       #sc-book #trip-summary-section {width:100%;background:#fff;border-radius:14px}
+      @media(min-width:610px){
+        #sc-book .max-w-4xl:has(#trip-summary-section > div){max-width:980px!important}
+        #sc-book .max-w-4xl > .flex:has(#trip-summary-section > div){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+        #sc-book #trip-summary-section > div{max-width:none;padding:14px}
+        #sc-book .booking-form-card:has(+ #trip-summary-section > div){padding:14px}
+        #sc-book .booking-form-card > .mt-4:has(button){display:none}
+      }
       @media(max-width:370px){#sc-book .booking-form-card{padding:12px}#sc-book .grid-cols-1{grid-template-columns:1fr}}
     `}</style>
   </div>;
