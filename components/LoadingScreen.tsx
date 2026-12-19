@@ -2,8 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 
 export default function LoadingScreen() {
+    const path = usePathname();
+    if (path === '/embed/booking' || path === '/embed/booking/') return null;
+    return <ToursLoadingScreen />;
+}
+
+function ToursLoadingScreen() {
     const [loading, setLoading] = useState(true);
     const [visible, setVisible] = useState(true);
 
