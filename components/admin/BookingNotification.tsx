@@ -7,6 +7,7 @@ import { BookOnline as BookIcon } from '@mui/icons-material';
 import { useStaffPoll } from '@/context/StaffPollContext';
 
 const NOTIFICATION_SOUND_URL = 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
+const LAST_SOUND_BOOKING_KEY = 'senu_last_booking_sound_id';
 
 export default function BookingNotification() {
     const [open, setOpen] = useState(false);
@@ -53,11 +54,25 @@ export default function BookingNotification() {
             setOpen(true);
 
             if (audioRef.current && hasInteractedRef.current) {
-                audioRef.current.play().catch(e => {
-                    if (e.name !== 'NotAllowedError') {
-                        console.error("Audio play failed:", e);
+                // Cross-tab sound deduplication so multiple open staff tabs do not play overlapping chimes
+                let shouldPlaySound = true;
+                try {
+                    if (localStorage.getItem(LAST_SOUND_BOOKING_KEY) === latest._id) {
+                        shouldPlaySound = false;
+                    } else {
+                        localStorage.setItem(LAST_SOUND_BOOKING_KEY, latest._id);
                     }
-                });
+                } catch {
+                    // If storage is unavailable, fall back to playing sound normally
+                }
+
+                if (shouldPlaySound) {
+                    audioRef.current.play().catch(e => {
+                        if (e.name !== 'NotAllowedError') {
+                            console.error("Audio play failed:", e);
+                        }
+                    });
+                }
             }
 
             freshBookings.forEach((b) => knownBookingIds.current.add(b._id));
