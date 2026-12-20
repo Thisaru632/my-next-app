@@ -66,7 +66,7 @@ const sampleVehicles = {
 };
 
 // No passenger details, addresses or booking identifiers enter Analytics.
-function trackBookingStep(event: 'booking_started' | 'fare_estimate' | 'generate_lead') {
+function trackBookingStep(event: 'booking_started' | 'fare_estimate' | 'price_on_request' | 'generate_lead') {
   try {
     if (/^\/(staff|admin)(\/|$)/i.test(location.pathname)) return;
     if (window.parent !== window && location.pathname.startsWith('/embed/booking')) {
@@ -893,20 +893,23 @@ export function useHeroBooking() {
   const nightSurcharge = calculateNightSurchargeAmount(formData.dateTime, formData.vehicleType, formData.vehicleName, distanceInKm, formData.tripType);
 
   const totalPrice = basePriceBeforeAdjustment === 0 ? 0 : Math.max(0, rawTotalPrice - discountAmount) + nightSurcharge;
-  const estimateReported = useRef(false);
+  const estimateReported = useRef({ priced: false, request: false });
   useEffect(() => {
     if (!routeDistance || !formData.vehicleName) {
-      estimateReported.current = false;
+      estimateReported.current = { priced: false, request: false };
       return;
     }
-    if (routeLoading || requestSent || estimateReported.current ||
-        formData.vehicleType === 'SUV' || !Number.isFinite(totalPrice) || totalPrice <= 0) return;
+    if (routeLoading || requestSent || !formData.dateTime ||
+        (formData.tripType === 'Return' && !(Number(formData.numberOfDays) > 0))) return;
+    const priced = formData.vehicleType !== 'SUV' && Number.isFinite(totalPrice) && totalPrice > 0;
+    const key = priced ? 'priced' : 'request';
+    if (estimateReported.current[key]) return;
     const timer = window.setTimeout(() => {
-      estimateReported.current = true;
-      trackBookingStep('fare_estimate');
-    }, 350);
+      estimateReported.current[key] = true;
+      trackBookingStep(priced ? 'fare_estimate' : 'price_on_request');
+    }, priced ? 350 : 2200);
     return () => window.clearTimeout(timer);
-  }, [routeDistance, formData.vehicleName, formData.vehicleType, routeLoading, requestSent, totalPrice]);
+  }, [routeDistance, formData.vehicleName, formData.vehicleType, formData.dateTime, formData.tripType, formData.numberOfDays, routeLoading, requestSent, totalPrice]);
 
   const getPriceForVehicle = useCallback((vName: string, vType: string) => {
     if (!vType) return 0;
