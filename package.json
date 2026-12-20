@@ -17,6 +17,7 @@
     "@mui/material": "^7.3.8",
     "@next/third-parties": "^16.4.2",
     "@react-google-maps/api": "^2.20.8",
+    "ably": "^2.30.0",
     "framer-motion": "^12.34.0",
     "jspdf": "^4.2.0",
     "jspdf-autotable": "^5.0.7",
