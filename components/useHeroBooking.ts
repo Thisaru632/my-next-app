@@ -66,8 +66,14 @@ const sampleVehicles = {
 };
 
 // No passenger details, addresses or booking identifiers enter Analytics.
-function trackBookingStep(event: 'booking_started' | 'generate_lead') {
+function trackBookingStep(event: 'booking_started' | 'fare_estimate' | 'generate_lead') {
   try {
+    if (/^\/(staff|admin)(\/|$)/i.test(location.pathname)) return;
+    if (window.parent !== window && location.pathname.startsWith('/embed/booking')) {
+      // Only the owning page records the event, keeping its acquisition session.
+      window.parent.postMessage({ type: 'senu:analytics', event }, 'https://senucabs.com');
+      return;
+    }
     const analytics = window as Window & {
       gtag?: (command: 'event', name: string, params: Record<string, string>) => void;
     };
@@ -887,6 +893,20 @@ export function useHeroBooking() {
   const nightSurcharge = calculateNightSurchargeAmount(formData.dateTime, formData.vehicleType, formData.vehicleName, distanceInKm, formData.tripType);
 
   const totalPrice = basePriceBeforeAdjustment === 0 ? 0 : Math.max(0, rawTotalPrice - discountAmount) + nightSurcharge;
+  const estimateReported = useRef(false);
+  useEffect(() => {
+    if (!routeDistance || !formData.vehicleName) {
+      estimateReported.current = false;
+      return;
+    }
+    if (routeLoading || requestSent || estimateReported.current ||
+        formData.vehicleType === 'SUV' || !Number.isFinite(totalPrice) || totalPrice <= 0) return;
+    const timer = window.setTimeout(() => {
+      estimateReported.current = true;
+      trackBookingStep('fare_estimate');
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [routeDistance, formData.vehicleName, formData.vehicleType, routeLoading, requestSent, totalPrice]);
 
   const getPriceForVehicle = useCallback((vName: string, vType: string) => {
     if (!vType) return 0;
