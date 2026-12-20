@@ -378,7 +378,7 @@ export function useHeroBooking() {
         value = minDate.toISOString().slice(0, 16);
       }
     }
-    if (field === 'email') setEmailError(value && !EMAIL_REGEX.test(value) ? 'Invalid email format' : '');
+    if (field === 'email') setEmailError(value?.trim() && !EMAIL_REGEX.test(value.trim()) ? 'Invalid email format' : '');
     if (field === 'telephone') setPhoneError(value && !PHONE_REGEX.test(value) ? 'Invalid phone format (e.g. 07XXXXXXXX)' : '');
     setFormData(prev => {
       const updated = { ...prev, [field]: value };
@@ -1360,13 +1360,15 @@ export function useHeroBooking() {
   };
 
   const handleSendRequest = async () => {
-    const isEmailValid = !formData.email || EMAIL_REGEX.test(formData.email);
+    const email = formData.email?.trim() || '';
+    const isEmailValid = !email || EMAIL_REGEX.test(email);
     const isPhoneValid = !formData.telephone || PHONE_REGEX.test(formData.telephone);
     if (!isEmailValid || !isPhoneValid || additionalPhoneErrors.some(e => e !== '')) { setSnackbarMessage('Please fix the errors in the form before submitting.'); setSnackbarSeverity('error'); setSnackbarOpen(true); return; }
-    if (!formData.name || !formData.telephone || !formData.email) { setSnackbarMessage('Please fill in all required fields (Name, Telephone, Email).'); setSnackbarSeverity('warning'); setSnackbarOpen(true); return; }
+    if (!formData.name.trim() || !formData.telephone) { setSnackbarMessage('Please fill in all required fields (Name, Telephone).'); setSnackbarSeverity('warning'); setSnackbarOpen(true); return; }
     try {
       const payload = {
         ...formData,
+        email: email || undefined,
         destinations: formData.destinations.map(d => d.address).filter(addr => addr.trim() !== ''),
         matchedPackage,
         promoCode: appliedPromo?.code || '',
