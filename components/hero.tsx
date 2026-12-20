@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Snackbar, Alert } from '@mui/material';
+import { Snackbar, Alert, Dialog } from '@mui/material';
 import { TrendingFlat, Loop } from '@mui/icons-material';
 import Image from 'next/image';
 import AuthModal from './AuthModal';
@@ -46,6 +46,25 @@ export default function HeroSection() {
   const [scrollParallaxY, setScrollParallaxY] = useState(0);
 
   const h = useHeroBooking();
+  const [ride, setRide] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const rideMode = ride && h.requestSent;
+  useEffect(() => { if (!rideMode) setCopied(false); }, [rideMode]);
+  useEffect(() => {
+    if (location.pathname.replace(/\/$/,'') !== '/embed/booking' || new URLSearchParams(location.search).get('view') !== 'ride') return;
+    setRide(true);
+    function shift(event: MessageEvent) {
+      if (event.source !== window.parent || event.origin !== 'https://senucabs.com' || event.data?.type !== 'ride:scroll') return;
+      const box = document.getElementById('trip-summary-section');
+      if (!box || !box.parentElement || !Number.isFinite(event.data.y)) return;
+      const max = box.parentElement.clientHeight - box.offsetHeight - 10;
+      box.style.transform = 'translateY(' + (innerWidth >= 760 ? Math.max(0,Math.min(max,event.data.y)) : 0) + 'px)';
+    }
+    window.addEventListener('message',shift);
+    return () => window.removeEventListener('message',shift);
+  }, []);
+  const rideRef = String(h.submittedBookingData?.bookingRefNo || '');
+
 
   useEffect(() => {
     setImagesLoaded(true);
@@ -146,7 +165,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section
+    <section data-ride={ride ? "on" : undefined}
       className="relative w-full overflow-hidden transition-all duration-500 ease-in-out hero-container flex flex-col"
       style={{ minHeight: "100dvh", background: "#071d24" }}
       onMouseEnter={() => setPaused(true)}
@@ -223,6 +242,15 @@ export default function HeroSection() {
           {/* Form and Summary */}
           <div className="flex flex-col lg:flex-row justify-center items-start gap-6 sm:gap-4 mt-2 mb-4 w-full" style={{ animation: "fadeInUp 1s ease-out 0.3s both" }}>
             <BookingFormCard booking={h} />
+            {ride && <style>{`
+              @media(min-width:760px){
+                #sc-book [data-ride] .max-w-4xl {max-width:1100px!important}
+                #sc-book [data-ride] .max-w-4xl > .flex {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+              }
+              @media(max-width:759px){
+                #sc-book [data-ride] .max-w-4xl > .flex {display:flex!important;flex-direction:column!important}
+              }
+            `}</style>}
             <div id="trip-summary-section" className="w-full lg:w-auto">
               <TripSummaryCard booking={h} />
             </div>
@@ -265,7 +293,21 @@ export default function HeroSection() {
       <PromoDialog open={h.openPromoDialog} onClose={() => h.setOpenPromoDialog(false)} hasPromoOption={h.hasPromoOption} setHasPromoOption={h.setHasPromoOption} promoCodeInput={h.promoCodeInput} setPromoCodeInput={h.setPromoCodeInput} isPromoLoading={h.isPromoLoading} onSubmit={h.handlePromoSubmit} />
       <ProvinceBlockDialog open={h.showProvinceBlockDialog} onClose={() => h.setShowProvinceBlockDialog(false)} onCall={() => h.setShowCallPopup(true)} provinceName={h.blockedProvinceName} />
       <DropHireSuggestionDialog open={h.showDropHireSuggestion} onClose={() => h.setShowDropHireSuggestion(false)} onReconsider={() => { h.setShowDropHireSuggestion(false); h.setOpenTripTypeDialog(true); }} onConfirm={() => { h.setAcknowledgedDropHireSuggestion(true); h.setShowDropHireSuggestion(false); h.setOpenPersonalDialog(true); }} />
-      <PersonalDialog open={h.openPersonalDialog} onClose={h.handleClosePersonalDialog} formData={h.formData} emailError={h.emailError} phoneError={h.phoneError} additionalPhoneErrors={h.additionalPhoneErrors} handleChange={h.handleChange} handleAddPhone={h.handleAddPhone} handleRemovePhone={h.handleRemovePhone} updateAdditionalPhone={h.updateAdditionalPhone} showRemark={h.showRemark} setShowRemark={h.setShowRemark} requestSent={h.requestSent} bookingRefNo={h.bookingRefNo} downloadTripSummary={h.downloadTripSummary} handleSendRequest={h.handleSendRequest} setShowCallPopup={h.setShowCallPopup} setOpenPolicyDialog={h.setOpenPolicyDialog} />
+      {rideMode && <Dialog open={h.openPersonalDialog} onClose={h.handleClosePersonalDialog} aria-labelledby="ride-thanks">
+        <div style={{padding:'26px 22px',textAlign:'center',maxWidth:400,color:'#171717',background:'white',fontFamily:'Arial,sans-serif',position:'relative'}}>
+          <button style={{position:'absolute',right:16,top:8,fontSize:23}} aria-label="Close" onClick={h.handleClosePersonalDialog}>×</button>
+          <b style={{background:'#ffa900',borderRadius:'50%',display:'inline-block',width:48,lineHeight:'48px',fontSize:28}}>✓</b>
+          <h2 id="ride-thanks" style={{fontWeight:800,fontSize:27}}>Thank You!</h2>
+          <p>Your booking request has been received. Our team will contact you to confirm your ride.</p>
+          {rideRef && <div style={{background:'#ffecd0',padding:12,margin:'16px 0',borderRadius:12,overflowWrap:'anywhere'}}>Booking Reference
+            <strong style={{display:'block',fontSize:20,userSelect:'all'}}>{rideRef}</strong>
+            <button onClick={async()=>{try {await navigator.clipboard.writeText(rideRef);setCopied(true)} catch {window.prompt('Copy your reference',rideRef)}}}>{copied?'Copied':'Copy reference'}</button>
+          </div>}
+          <button style={{background:'#ffa800',width:'100%',borderRadius:10,padding:13,color:'black',fontWeight:700}} onClick={h.downloadTripSummary}>Download Trip Summary</button>
+          <a href="tel:+94702787787" style={{display:'block',border:'1px solid',marginTop:10,borderRadius:10,padding:12,fontWeight:700}}>Call 070 278 7787</a>
+        </div>
+      </Dialog>}
+      <PersonalDialog open={h.openPersonalDialog && !rideMode} onClose={h.handleClosePersonalDialog} formData={h.formData} emailError={h.emailError} phoneError={h.phoneError} additionalPhoneErrors={h.additionalPhoneErrors} handleChange={h.handleChange} handleAddPhone={h.handleAddPhone} handleRemovePhone={h.handleRemovePhone} updateAdditionalPhone={h.updateAdditionalPhone} showRemark={h.showRemark} setShowRemark={h.setShowRemark} requestSent={h.requestSent} bookingRefNo={h.bookingRefNo} downloadTripSummary={h.downloadTripSummary} handleSendRequest={h.handleSendRequest} setShowCallPopup={h.setShowCallPopup} setOpenPolicyDialog={h.setOpenPolicyDialog} />
       <CallPopupDialog open={h.showCallPopup} onClose={() => h.setShowCallPopup(false)} onCopySuccess={() => { }} />
       <VehiclePhotosDialog open={h.openPhotosDialog} onClose={() => h.setOpenPhotosDialog(false)} photosVehicle={h.photosVehicle} getVehicleFolderName={h.getVehicleFolderName} />
       <DateTimePickerDialog open={h.openDateTimePicker} onClose={() => h.setOpenDateTimePicker(false)} pickerStep={h.pickerStep} setPickerStep={h.setPickerStep} tempDate={h.tempDate} setTempDate={h.setTempDate} tempHour={h.tempHour} setTempHour={h.setTempHour} tempMin={h.tempMin} setTempMin={h.setTempMin} tempAmPm={h.tempAmPm} setTempAmPm={h.setTempAmPm} minDateTime={h.minDateTime} handleChange={h.handleChange} CalendarComponent={CustomCalendar} />
