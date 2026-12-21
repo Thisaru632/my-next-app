@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/config/api';
+import { ADAMS_PEAK_PACKAGES, AdamsPeakVehicle } from './vehicles';
 import {
     Mountain,
     MapPin,
@@ -20,31 +21,6 @@ import {
     Sparkles,
     Car,
 } from 'lucide-react';
-
-interface AdamsPeakVehicle {
-    name: string;
-    vehicleType: 'Car' | 'Van';
-    price: string;
-    numericPrice: number;
-    passengers: string;
-    maxPersons: number;
-    maxBags: number;
-    kmCount: string;
-    hourCount: string;
-    image: string;
-}
-
-const ADAMS_PEAK_PACKAGES: AdamsPeakVehicle[] = [
-    { name: 'Alto Car', vehicleType: 'Car', price: 'Rs. 23,000/=', numericPrice: 23000, passengers: '3 Passengers', maxPersons: 3, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/alto.jpg' },
-    { name: 'Wagon R Car', vehicleType: 'Car', price: 'Rs. 24,600/=', numericPrice: 24600, passengers: '3 Passengers', maxPersons: 3, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/wagon-r.jpg' },
-    { name: 'Aqua Car', vehicleType: 'Car', price: 'Rs. 27,700/=', numericPrice: 27700, passengers: '4 Passengers', maxPersons: 4, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/aqua.jpg' },
-    { name: 'Mini Van', vehicleType: 'Van', price: 'Rs. 28,300/=', numericPrice: 28300, passengers: '6 Passengers', maxPersons: 6, maxBags: 3, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/mini-van.jpg' },
-    { name: 'Axio Car', vehicleType: 'Car', price: 'Rs. 31,000/=', numericPrice: 31000, passengers: '4 Passengers', maxPersons: 4, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/axio.jpg' },
-    { name: 'Non AC 14 Seater Van', vehicleType: 'Van', price: 'Rs. 32,000/=', numericPrice: 32000, passengers: '14 Passengers', maxPersons: 14, maxBags: 4, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/non-ac-14-van.jpg' },
-    { name: 'Dual AC 09 Seater Van', vehicleType: 'Van', price: 'Rs. 34,800/=', numericPrice: 34800, passengers: '9 Passengers', maxPersons: 9, maxBags: 4, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/dual-ac-9-van.jpg' },
-    { name: 'KDH Flatroof Van', vehicleType: 'Van', price: 'Rs. 39,300/=', numericPrice: 39300, passengers: '9 Passengers', maxPersons: 9, maxBags: 4, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/kdh-flatroof.jpg' },
-    { name: 'KDH Highroof Van', vehicleType: 'Van', price: 'Rs. 45,600/=', numericPrice: 45600, passengers: '14 Passengers', maxPersons: 14, maxBags: 5, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/kdh-highroof.jpg' },
-];
 
 const PHONE_REGEX = /^(?:\+94|0)?[0-9]{9,10}$/;
 
@@ -183,13 +159,13 @@ export default function AdamsPeakPackageDetailsPage() {
                     telephone: cleanedPhone,
                     additionalPhones: [],
                     email: 'seasonal-package@senutours.lk',
-                    remark: `Adam's Peak Special Seasonal Package | Colombo → Sri Pada (Hatton Route) | ${selectedVehicle.kmCount} / ${selectedVehicle.hourCount} | Price: ${selectedVehicle.price}`,
+                    remark: `Sri Padaya (Adam's Peak) Special Seasonal Package | Colombo → Sri Padaya (Hatton Route) | ${selectedVehicle.kmCount} / ${selectedVehicle.hourCount} | Price: ${selectedVehicle.price}`,
                     matchedPackage: {
-                        packageName: "Adam's Peak Special Seasonal Package",
+                        packageName: "Sri Padaya (Adam's Peak) Special Seasonal Package",
                         km: 300,
                         hrs: 43,
                         rateAmount: selectedVehicle.numericPrice,
-                        route: 'Colombo → Sri Pada (Hatton Route)',
+                        route: 'Colombo → Sri Padaya (Hatton Route)',
                     },
                     additionalHours: 0,
                     routeDistance: 300000,
@@ -292,18 +268,18 @@ export default function AdamsPeakPackageDetailsPage() {
                     </div>
 
                     <h1
-                        aria-label="Adam's Peak Special Packages"
+                        aria-label="Sri Padaya (Adam's Peak) Special Packages"
                         className="text-5xl sm:text-6xl xl:text-7xl 2xl:text-[5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
                     >
-                        {"ADAM'S PEAK".split('').map((char, idx) => (
+                        {"SRI PADAYA".split('').map((char, idx) => (
                             <span
                                 key={idx}
                                 className="inline-block"
                                 style={{
                                     animation: `adamsLetterReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 0.06}s both, adamsLetterFloat 4s ease-in-out ${1.2 + idx * 0.12}s infinite`,
                                     whiteSpace: char === ' ' ? 'pre' : 'normal',
-                                    color: idx >= 7 ? '#fcd34d' : '#ffffff',
-                                    textShadow: idx >= 7
+                                    color: idx >= 4 ? '#fcd34d' : '#ffffff',
+                                    textShadow: idx >= 4
                                         ? '0 4px 28px rgba(251, 191, 36, 0.45)'
                                         : '0 6px 28px rgba(0, 0, 0, 0.75)',
                                 }}
@@ -317,7 +293,7 @@ export default function AdamsPeakPackageDetailsPage() {
                         className="mt-2 text-lg sm:text-xl xl:text-2xl font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
                         style={{ animation: 'adamsFadeUp 0.75s ease-out 0.45s both' }}
                     >
-                        Special Seasonal Packages
+                        (Adam&apos;s Peak) — Special Seasonal Packages
                     </p>
 
                     <div
@@ -330,7 +306,7 @@ export default function AdamsPeakPackageDetailsPage() {
                         style={{ animation: 'adamsFadeUp 0.8s ease-out 0.7s both' }}
                     >
                         <p className="text-sm sm:text-base text-emerald-50/95 leading-relaxed font-normal">
-                            Rising <strong className="text-white font-semibold">2,243 meters</strong> in Sri Lanka&apos;s central highlands, <strong className="text-amber-200 font-semibold">Adam&apos;s Peak (Sri Pada)</strong> is a revered sacred mountain celebrated for its illuminated night-climb trail, spiritual summit footprint, and unforgettable sunrise above a sea of clouds. Plan your pilgrimage with comfortable private A/C vehicles, experienced drivers, and transparent seasonal package rates.
+                            Rising <strong className="text-white font-semibold">2,243 meters</strong> in Sri Lanka&apos;s central highlands, <strong className="text-amber-200 font-semibold">Sri Padaya (Adam&apos;s Peak)</strong> is a revered sacred mountain celebrated for its illuminated night-climb trail, spiritual summit footprint, and unforgettable sunrise above a sea of clouds. Plan your pilgrimage with comfortable private A/C vehicles, experienced drivers, and transparent seasonal package rates.
                         </p>
                         <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
                             The annual pilgrimage season starts in <strong className="text-amber-300 font-bold">December</strong> (Unduvap Poya) and ends in <strong className="text-amber-300 font-bold">May</strong> (Vesak Poya), welcoming devotees and travelers from across the world.
@@ -404,7 +380,7 @@ export default function AdamsPeakPackageDetailsPage() {
                                     Available Vehicles &amp; Seasonal Rates
                                 </h2>
                                 <p className="text-[11px] text-emerald-100/90 mt-0.5 drop-shadow">
-                                    Select any vehicle below to send your Adam&apos;s Peak booking request.
+                                    Select any vehicle below to send your Sri Padaya (Adam&apos;s Peak) booking request.
                                 </p>
                             </div>
 
@@ -435,7 +411,11 @@ export default function AdamsPeakPackageDetailsPage() {
                                                 </span>
                                             </div>
 
-                                            <div className="relative w-full aspect-[16/9] overflow-hidden bg-slate-100">
+                                            <Link
+                                                href={`/packages/adams-peak/${pkg.slug}`}
+                                                aria-label={`View ${pkg.name} Sri Padaya (Adam's Peak) package details`}
+                                                className="block relative w-full aspect-[16/9] overflow-hidden bg-slate-100 cursor-pointer"
+                                            >
                                                 <img
                                                     src={pkg.image}
                                                     alt={pkg.name}
@@ -443,7 +423,7 @@ export default function AdamsPeakPackageDetailsPage() {
                                                     className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-108"
                                                 />
                                                 <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-black/15 to-transparent pointer-events-none" />
-                                            </div>
+                                            </Link>
 
                                             <div className="px-2.5 pt-2 pb-1.5">
                                                 <div className="flex items-baseline justify-between gap-1">
@@ -539,7 +519,7 @@ export default function AdamsPeakPackageDetailsPage() {
                                     <CheckCircle2 className="w-8 h-8 text-emerald-300 mx-auto" />
                                     <div className="text-base font-extrabold text-white">Request Sent Successfully!</div>
                                     <p className="text-xs text-emerald-100/90">
-                                        Your Adam&apos;s Peak request for <strong>{selectedVehicle.name}</strong> has been sent. Our team will contact you shortly.
+                                        Your Sri Padaya (Adam&apos;s Peak) request for <strong>{selectedVehicle.name}</strong> has been sent. Our team will contact you shortly.
                                     </p>
                                     <button
                                         type="button"

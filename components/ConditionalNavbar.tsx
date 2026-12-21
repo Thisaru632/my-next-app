@@ -18,8 +18,8 @@ export default function ConditionalNavbar() {
 
 
   // Define pages that HAVE hero sections (where navbar should be transparent/white text)
-  const heroPages = ['/', '/all_packages', '/about_us', '/offers/adams-peak'];
-  const isHeroPage = heroPages.includes(pathname);
+  const heroPages = ['/', '/all_packages', '/about_us', '/packages/adams-peak'];
+  const isHeroPage = heroPages.includes(pathname) || pathname.startsWith('/packages/adams-peak/');
 
   return <Navbar isHeroPage={isHeroPage} />;
 }

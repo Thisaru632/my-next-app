@@ -10,6 +10,7 @@ import { AccountCircle, Logout, Call } from "@mui/icons-material";
 
 const navLinks = [
   { label: "Home", href: "/" },
+  { label: "Packages", href: "/packages" },
   { label: "Offers", href: "/offers" },
   { label: "About Us", href: "/about_us" },
   // { label: "Mobile Apps", href: "/mobile-apps" },
