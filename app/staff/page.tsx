@@ -30,6 +30,7 @@ import {
 } from '@mui/icons-material';
 import { API_ENDPOINTS } from '@/config/api';
 import NotebookModal from '@/components/admin/NotebookModal';
+import { useStaffPoll } from '@/context/StaffPollContext';
 
 interface LeadStats {
   totalLeads: number;
@@ -48,6 +49,7 @@ interface PackageStats {
 
 interface EmployeePerformance {
   name: string;
+  username?: string;
   email: string;
   isOnline: boolean;
   lastLogout: string | null;
@@ -211,6 +213,7 @@ const AdminDashboard: React.FC = () => {
   const theme = useTheme();
   const router = useRouter();
   const { mode } = useThemeContext();
+  const { onlineStaffIds, realtimeStatus } = useStaffPoll();
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
@@ -863,6 +866,13 @@ const AdminDashboard: React.FC = () => {
                     </td>
                     {/* Login Status */}
                     <td>
+                      {(() => {
+                        const isEmployeeOnline =
+                          realtimeStatus === 'connected' && onlineStaffIds.size > 0
+                            ? (!!employee.email && onlineStaffIds.has(employee.email.toLowerCase())) ||
+                              (!!employee.username && onlineStaffIds.has(employee.username.toLowerCase()))
+                            : employee.isOnline;
+                        return (
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         <Box
                           sx={{
@@ -873,7 +883,7 @@ const AdminDashboard: React.FC = () => {
                             py: 0.5,
                             borderRadius: '20px',
                             width: 'fit-content',
-                            background: employee.isOnline
+                            background: isEmployeeOnline
                               ? (theme.palette.mode === 'light' ? 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)' : 'rgba(16, 185, 129, 0.15)')
                               : (theme.palette.mode === 'light' ? 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)' : 'rgba(148, 163, 184, 0.15)'),
                           }}
@@ -884,11 +894,11 @@ const AdminDashboard: React.FC = () => {
                               width: 8,
                               height: 8,
                               borderRadius: '50%',
-                              backgroundColor: employee.isOnline ? '#10b981' : '#94a3b8',
-                              boxShadow: employee.isOnline
+                              backgroundColor: isEmployeeOnline ? '#10b981' : '#94a3b8',
+                              boxShadow: isEmployeeOnline
                                 ? '0 0 0 2px #d1fae5, 0 0 8px #10b98180'
                                 : 'none',
-                              animation: employee.isOnline ? 'pulse 2s infinite' : 'none',
+                              animation: isEmployeeOnline ? 'pulse 2s infinite' : 'none',
                               '@keyframes pulse': {
                                 '0%': { boxShadow: '0 0 0 0 rgba(16, 185, 129, 0.5)' },
                                 '70%': { boxShadow: '0 0 0 6px rgba(16, 185, 129, 0)' },
@@ -900,15 +910,15 @@ const AdminDashboard: React.FC = () => {
                             sx={{
                               fontSize: '0.8125rem',
                               fontWeight: 700,
-                              color: employee.isOnline
+                              color: isEmployeeOnline
                                 ? (theme.palette.mode === 'light' ? '#059669' : '#34d399')
                                 : 'text.secondary',
                             }}
                           >
-                            {employee.isOnline ? 'Online' : 'Offline'}
+                            {isEmployeeOnline ? 'Online' : 'Offline'}
                           </Typography>
                         </Box>
-                        {!employee.isOnline && employee.lastLogout && (
+                        {!isEmployeeOnline && employee.lastLogout && (
                           <Typography
                             sx={{
                               fontSize: '0.75rem',
@@ -926,12 +936,14 @@ const AdminDashboard: React.FC = () => {
                             })}
                           </Typography>
                         )}
-                        {!employee.isOnline && !employee.lastLogout && (
+                        {!isEmployeeOnline && !employee.lastLogout && (
                           <Typography sx={{ fontSize: '0.75rem', color: '#cbd5e1', pl: 0.5 }}>
                             Never logged in
                           </Typography>
                         )}
                       </Box>
+                        );
+                      })()}
                     </td>
                     <td>
                       <Typography sx={{ fontWeight: 700, color: '#3b82f6' }}>
