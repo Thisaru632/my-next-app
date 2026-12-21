@@ -31,18 +31,19 @@ interface AdamsPeakVehicle {
     maxBags: number;
     kmCount: string;
     hourCount: string;
+    image: string;
 }
 
 const ADAMS_PEAK_PACKAGES: AdamsPeakVehicle[] = [
-    { name: 'Alto Car', vehicleType: 'Car', price: 'Rs. 23,000/=', numericPrice: 23000, passengers: '3 Passengers', maxPersons: 3, maxBags: 2, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'Wagon R Car', vehicleType: 'Car', price: 'Rs. 24,600/=', numericPrice: 24600, passengers: '3 Passengers', maxPersons: 3, maxBags: 2, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'Aqua Car', vehicleType: 'Car', price: 'Rs. 27,700/=', numericPrice: 27700, passengers: '4 Passengers', maxPersons: 4, maxBags: 2, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'Mini Van', vehicleType: 'Van', price: 'Rs. 28,300/=', numericPrice: 28300, passengers: '6 Passengers', maxPersons: 6, maxBags: 3, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'Axio Car', vehicleType: 'Car', price: 'Rs. 31,000/=', numericPrice: 31000, passengers: '4 Passengers', maxPersons: 4, maxBags: 2, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'Non AC 14 Seater Van', vehicleType: 'Van', price: 'Rs. 32,000/=', numericPrice: 32000, passengers: '14 Passengers', maxPersons: 14, maxBags: 4, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'Dual AC 09 Seater Van', vehicleType: 'Van', price: 'Rs. 34,800/=', numericPrice: 34800, passengers: '9 Passengers', maxPersons: 9, maxBags: 4, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'KDH Flatroof Van', vehicleType: 'Van', price: 'Rs. 39,300/=', numericPrice: 39300, passengers: '9 Passengers', maxPersons: 9, maxBags: 4, kmCount: '300km', hourCount: '43hrs' },
-    { name: 'KDH Highroof Van', vehicleType: 'Van', price: 'Rs. 45,600/=', numericPrice: 45600, passengers: '14 Passengers', maxPersons: 14, maxBags: 5, kmCount: '300km', hourCount: '43hrs' },
+    { name: 'Alto Car', vehicleType: 'Car', price: 'Rs. 23,000/=', numericPrice: 23000, passengers: '3 Passengers', maxPersons: 3, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/alto.jpg' },
+    { name: 'Wagon R Car', vehicleType: 'Car', price: 'Rs. 24,600/=', numericPrice: 24600, passengers: '3 Passengers', maxPersons: 3, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/wagon-r.jpg' },
+    { name: 'Aqua Car', vehicleType: 'Car', price: 'Rs. 27,700/=', numericPrice: 27700, passengers: '4 Passengers', maxPersons: 4, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/aqua.jpg' },
+    { name: 'Mini Van', vehicleType: 'Van', price: 'Rs. 28,300/=', numericPrice: 28300, passengers: '6 Passengers', maxPersons: 6, maxBags: 3, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/mini-van.jpg' },
+    { name: 'Axio Car', vehicleType: 'Car', price: 'Rs. 31,000/=', numericPrice: 31000, passengers: '4 Passengers', maxPersons: 4, maxBags: 2, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/axio.jpg' },
+    { name: 'Non AC 14 Seater Van', vehicleType: 'Van', price: 'Rs. 32,000/=', numericPrice: 32000, passengers: '14 Passengers', maxPersons: 14, maxBags: 4, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/non-ac-14-van.jpg' },
+    { name: 'Dual AC 09 Seater Van', vehicleType: 'Van', price: 'Rs. 34,800/=', numericPrice: 34800, passengers: '9 Passengers', maxPersons: 9, maxBags: 4, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/dual-ac-9-van.jpg' },
+    { name: 'KDH Flatroof Van', vehicleType: 'Van', price: 'Rs. 39,300/=', numericPrice: 39300, passengers: '9 Passengers', maxPersons: 9, maxBags: 4, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/kdh-flatroof.jpg' },
+    { name: 'KDH Highroof Van', vehicleType: 'Van', price: 'Rs. 45,600/=', numericPrice: 45600, passengers: '14 Passengers', maxPersons: 14, maxBags: 5, kmCount: '300km', hourCount: '43hrs', image: '/offers/adams-peak-vehicles/kdh-highroof.jpg' },
 ];
 
 const PHONE_REGEX = /^(?:\+94|0)?[0-9]{9,10}$/;
@@ -411,7 +412,7 @@ export default function AdamsPeakPackageDetailsPage() {
                                 {ADAMS_PEAK_PACKAGES.map((pkg) => (
                                     <div
                                         key={pkg.name}
-                                        className="rounded-xl bg-white/94 backdrop-blur-md border border-white/60 shadow-lg hover:shadow-xl hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between"
+                                        className="group rounded-xl bg-white/94 backdrop-blur-md border border-white/60 shadow-lg hover:shadow-xl hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between"
                                     >
                                         <div>
                                             <div
@@ -428,35 +429,30 @@ export default function AdamsPeakPackageDetailsPage() {
                                                         {pkg.name}
                                                     </h3>
                                                 </div>
-                                                <Sparkles className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
+                                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-white/15 text-[9px] font-bold text-amber-200 flex-shrink-0">
+                                                    <Users className="w-2.5 h-2.5 text-amber-300" />
+                                                    {pkg.maxPersons} Pax
+                                                </span>
                                             </div>
 
-                                            <div className="p-2.5 space-y-2">
-                                                <div className="flex items-baseline justify-between gap-1 border-b border-slate-100 pb-1.5">
+                                            <div className="relative w-full aspect-[16/9] overflow-hidden bg-slate-100">
+                                                <img
+                                                    src={pkg.image}
+                                                    alt={pkg.name}
+                                                    loading="lazy"
+                                                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-108"
+                                                />
+                                                <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-black/15 to-transparent pointer-events-none" />
+                                            </div>
+
+                                            <div className="px-2.5 pt-2 pb-1.5">
+                                                <div className="flex items-baseline justify-between gap-1">
                                                     <span className="text-[10px] font-semibold text-slate-500 leading-tight">
                                                         Driver &amp; Fuel
                                                     </span>
                                                     <span className="text-sm sm:text-base font-extrabold text-emerald-700 whitespace-nowrap">
                                                         {pkg.price}
                                                     </span>
-                                                </div>
-
-                                                <div className="grid grid-cols-3 gap-1 text-center">
-                                                    <div className="rounded-md bg-slate-50 border border-slate-200/70 p-1">
-                                                        <Users className="w-3 h-3 text-emerald-700 mx-auto mb-0.5" />
-                                                        <div className="text-[8px] font-bold uppercase text-slate-500 leading-none">Seats</div>
-                                                        <div className="text-[10px] font-extrabold text-slate-800 mt-0.5">{pkg.maxPersons} Pax</div>
-                                                    </div>
-                                                    <div className="rounded-md bg-slate-50 border border-slate-200/70 p-1">
-                                                        <Gauge className="w-3 h-3 text-emerald-700 mx-auto mb-0.5" />
-                                                        <div className="text-[8px] font-bold uppercase text-slate-500 leading-none">Distance</div>
-                                                        <div className="text-[10px] font-extrabold text-slate-800 mt-0.5">{pkg.kmCount}</div>
-                                                    </div>
-                                                    <div className="rounded-md bg-slate-50 border border-slate-200/70 p-1">
-                                                        <Clock className="w-3 h-3 text-emerald-700 mx-auto mb-0.5" />
-                                                        <div className="text-[8px] font-bold uppercase text-slate-500 leading-none">Duration</div>
-                                                        <div className="text-[10px] font-extrabold text-slate-800 mt-0.5">{pkg.hourCount}</div>
-                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
