@@ -133,13 +133,13 @@ export default function SeasonalPackagesSection() {
           telephone: cleanedPhone,
           additionalPhones: [],
           email: "seasonal-package@senutours.lk",
-          remark: `Adam's Peak Special Seasonal Package | Colombo → Sri Pada (Hatton Route) | ${selectedVehicle.kmCount} / ${selectedVehicle.hourCount} | Price: ${selectedVehicle.price}`,
+          remark: `Sri Padaya (Adam's Peak) Special Seasonal Package | Colombo → Sri Padaya (Hatton Route) | ${selectedVehicle.kmCount} / ${selectedVehicle.hourCount} | Price: ${selectedVehicle.price}`,
           matchedPackage: {
-            packageName: "Adam's Peak Special Seasonal Package",
+            packageName: "Sri Padaya (Adam's Peak) Special Seasonal Package",
             km: 300,
             hrs: 43,
             rateAmount: selectedVehicle.numericPrice,
-            route: "Colombo → Sri Pada (Hatton Route)",
+            route: "Colombo → Sri Padaya (Hatton Route)",
           },
           additionalHours: 0,
           routeDistance: 300000,
@@ -188,7 +188,7 @@ export default function SeasonalPackagesSection() {
           <div className="relative lg:col-span-6 min-h-[260px] sm:min-h-[340px] lg:min-h-[420px]">
             <Image
               src="/offers/adams-peak-seasonal.jpg"
-              alt="Adam's Peak (Sri Pada) Special Seasonal Packages"
+              alt="Sri Padaya (Adam's Peak) Special Seasonal Packages"
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover"
@@ -209,7 +209,7 @@ export default function SeasonalPackagesSection() {
                   Featured Seasonal Offer
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
-                  Adam&apos;s Peak Special Packages
+                  Sri Padaya (Adam&apos;s Peak) Special Packages
                 </h3>
 
                 {/* Route */}
@@ -238,6 +238,16 @@ export default function SeasonalPackagesSection() {
                     <span>Special seasonal rates with 24/7 support</span>
                   </li>
                 </ul>
+              </div>
+
+              <div className="mt-6">
+                <Link
+                  href="/packages/adams-peak"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95"
+                >
+                  <span>Explore</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
 
@@ -268,17 +278,6 @@ export default function SeasonalPackagesSection() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Explore Button under the Adam's Peak Package Card */}
-        <div className="mt-8 flex justify-center">
-          <Link
-            href="/offers/adams-peak"
-            className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base shadow-lg transition-all duration-200 active:scale-95"
-          >
-            <span>Explore</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
         </div>
       </div>
 
@@ -316,7 +315,7 @@ export default function SeasonalPackagesSection() {
               <div className="relative w-full h-[150px] sm:h-[165px] flex-shrink-0 overflow-hidden">
                 <Image
                   src="/offers/adams-peak-seasonal.jpg"
-                  alt={`${selectedVehicle.name} — Adam's Peak Package`}
+                  alt={`${selectedVehicle.name} — Sri Padaya (Adam's Peak) Package`}
                   fill
                   sizes="420px"
                   className="object-cover"
@@ -422,7 +421,7 @@ export default function SeasonalPackagesSection() {
                       Request Sent Successfully!
                     </div>
                     <p className="text-xs text-emerald-100/90">
-                      Your Adam&apos;s Peak package request for <strong>{selectedVehicle.name}</strong> has been received. Our team will contact you shortly.
+                      Your Sri Padaya (Adam&apos;s Peak) package request for <strong>{selectedVehicle.name}</strong> has been received. Our team will contact you shortly.
                     </p>
                     <button
                       type="button"

@@ -48,7 +48,7 @@ export default function SeasonalPackagesBanner() {
             <div className="relative w-full h-[175px] sm:h-[205px] overflow-hidden">
               <Image
                 src="/offers/adams-peak-seasonal.jpg"
-                alt="Adam's Peak (Sri Pada) Special Seasonal Packages"
+                alt="Sri Padaya (Adam's Peak) Special Seasonal Packages"
                 fill
                 priority
                 sizes="(max-width: 640px) 350px, 430px"
@@ -79,7 +79,7 @@ export default function SeasonalPackagesBanner() {
                   Sri Pada Season Special
                 </div>
                 <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow">
-                  Adam&apos;s Peak Special Packages
+                  Sri Padaya (Adam&apos;s Peak) Special Packages
                 </h3>
               </div>
             </div>
@@ -141,7 +141,7 @@ export default function SeasonalPackagesBanner() {
           >
             <ChevronLeft className="w-3.5 h-3.5 text-amber-300" />
             <span className="text-xs font-bold tracking-wide text-amber-200">
-              Adam&apos;s Peak Packages
+              Sri Padaya (Adam&apos;s Peak) Packages
             </span>
           </motion.button>
         )}

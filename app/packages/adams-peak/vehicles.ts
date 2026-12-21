@@ -1,0 +1,212 @@
+export interface AdamsPeakVehicle {
+    slug: string;
+    name: string;
+    vehicleType: 'Car' | 'Van';
+    price: string;
+    numericPrice: number;
+    passengers: string;
+    maxPersons: number;
+    maxBags: number;
+    kmCount: string;
+    hourCount: string;
+    image: string;
+    acType: string;
+    idealFor: string;
+    highlights: string[];
+}
+
+export const ADAMS_PEAK_PACKAGES: AdamsPeakVehicle[] = [
+    {
+        slug: 'alto-car',
+        name: 'Alto Car',
+        vehicleType: 'Car',
+        price: 'Rs. 23,000/=',
+        numericPrice: 23000,
+        passengers: '3 Passengers',
+        maxPersons: 3,
+        maxBags: 2,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/alto.jpg',
+        acType: 'Full A/C',
+        idealFor: 'Budget-friendly couples & small pilgrim groups (up to 3 pax)',
+        highlights: [
+            'Economical & nimble for Hatton hill-country roads',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'wagon-r-car',
+        name: 'Wagon R Car',
+        vehicleType: 'Car',
+        price: 'Rs. 24,600/=',
+        numericPrice: 24600,
+        passengers: '3 Passengers',
+        maxPersons: 3,
+        maxBags: 2,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/wagon-r.jpg',
+        acType: 'Full A/C (Hybrid)',
+        idealFor: 'Comfortable small family & friends trips (up to 3 pax)',
+        highlights: [
+            'Spacious tall-cabin hybrid with smooth ride comfort',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'aqua-car',
+        name: 'Aqua Car',
+        vehicleType: 'Car',
+        price: 'Rs. 27,700/=',
+        numericPrice: 27700,
+        passengers: '4 Passengers',
+        maxPersons: 4,
+        maxBags: 2,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/aqua.jpg',
+        acType: 'Full A/C (Hybrid)',
+        idealFor: 'Smooth, quiet hybrid travel for up to 4 passengers',
+        highlights: [
+            'Refined Toyota Hybrid comfort ideal for night travel to Nallathanniya',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'mini-van',
+        name: 'Mini Van',
+        vehicleType: 'Van',
+        price: 'Rs. 28,300/=',
+        numericPrice: 28300,
+        passengers: '6 Passengers',
+        maxPersons: 6,
+        maxBags: 3,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/mini-van.jpg',
+        acType: 'Full A/C',
+        idealFor: 'Families & small groups traveling together (up to 6 pax)',
+        highlights: [
+            'Compact 6-seater van with extra luggage space for warm clothing',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'axio-car',
+        name: 'Axio Car',
+        vehicleType: 'Car',
+        price: 'Rs. 31,000/=',
+        numericPrice: 31000,
+        passengers: '4 Passengers',
+        maxPersons: 4,
+        maxBags: 2,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/axio.jpg',
+        acType: 'Full A/C (Executive Sedan)',
+        idealFor: 'Executive comfort with roomy sedan seating & boot space (up to 4 pax)',
+        highlights: [
+            'Premium Toyota Corolla Axio sedan for relaxed long-distance travel',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'non-ac-14-seater-van',
+        name: 'Non AC 14 Seater Van',
+        vehicleType: 'Van',
+        price: 'Rs. 32,000/=',
+        numericPrice: 32000,
+        passengers: '14 Passengers',
+        maxPersons: 14,
+        maxBags: 4,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/non-ac-14-van.jpg',
+        acType: 'Non-A/C (Dolphin Van)',
+        idealFor: 'Large pilgrim groups & budget-friendly family trips (up to 14 pax)',
+        highlights: [
+            'Classic Toyota HiAce Dolphin 14-seater built for highland climbs',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'dual-ac-09-seater-van',
+        name: 'Dual AC 09 Seater Van',
+        vehicleType: 'Van',
+        price: 'Rs. 34,800/=',
+        numericPrice: 34800,
+        passengers: '9 Passengers',
+        maxPersons: 9,
+        maxBags: 4,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/dual-ac-9-van.jpg',
+        acType: 'Dual A/C (Dolphin Van)',
+        idealFor: 'Mid-size families & friend groups wanting cool Dual A/C comfort (up to 9 pax)',
+        highlights: [
+            'Toyota HiAce Dolphin 9-seater with front & rear Dual A/C vents',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'kdh-flatroof-van',
+        name: 'KDH Flatroof Van',
+        vehicleType: 'Van',
+        price: 'Rs. 39,300/=',
+        numericPrice: 39300,
+        passengers: '9 Passengers',
+        maxPersons: 9,
+        maxBags: 4,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/kdh-flatroof.jpg',
+        acType: 'Dual A/C (Executive KDH)',
+        idealFor: 'Premium family & tour groups seeking modern KDH comfort (up to 9 pax)',
+        highlights: [
+            'Modern Toyota HiAce KDH Flatroof with plush reclining seats & Dual A/C',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+    {
+        slug: 'kdh-highroof-van',
+        name: 'KDH Highroof Van',
+        vehicleType: 'Van',
+        price: 'Rs. 45,600/=',
+        numericPrice: 45600,
+        passengers: '14 Passengers',
+        maxPersons: 14,
+        maxBags: 5,
+        kmCount: '300km',
+        hourCount: '43hrs',
+        image: '/offers/adams-peak-vehicles/kdh-highroof.jpg',
+        acType: 'Dual A/C (Luxury Highroof KDH)',
+        idealFor: 'Large families, corporate teams & luxury group pilgrimages (up to 14 pax)',
+        highlights: [
+            'Flagship Toyota HiAce KDH Highroof with maximum headroom & luggage space',
+            'Experienced hill-country driver & full fuel for 300km included',
+            '43 hours total package duration with flexible waiting time',
+            '24/7 Senu Tours hotline support throughout your journey',
+        ],
+    },
+];
+
+export function getAdamsPeakVehicleBySlug(slug: string): AdamsPeakVehicle | undefined {
+    return ADAMS_PEAK_PACKAGES.find((v) => v.slug === slug);
+}
