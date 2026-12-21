@@ -7,6 +7,8 @@ import { BookOnline as BookIcon } from '@mui/icons-material';
 import { useStaffPoll } from '@/context/StaffPollContext';
 
 const NOTIFICATION_SOUND_URL = 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
+const SOUND_CLAIM_STORAGE_KEY = 'senu_last_booking_sound_id';
+const BOOKING_ALERT_CHANNEL = 'senu-staff-booking-alert';
 
 export default function BookingNotification() {
     const [open, setOpen] = useState(false);
@@ -14,6 +16,8 @@ export default function BookingNotification() {
     const knownBookingIds = useRef<Set<string>>(new Set());
     const isFirstLoad = useRef(true);
     const hasInteractedRef = useRef(false);
+    const tabIdRef = useRef<string>(`tab-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    const alertChannelRef = useRef<BroadcastChannel | null>(null);
     const router = useRouter();
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const { latestBookings } = useStaffPoll();
@@ -31,9 +35,22 @@ export default function BookingNotification() {
         // Initialize audio
         audioRef.current = new Audio(NOTIFICATION_SOUND_URL);
 
+        if (typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel(BOOKING_ALERT_CHANNEL);
+            alertChannelRef.current = bc;
+            bc.onmessage = (evt) => {
+                const msg = evt.data;
+                if (msg?.type === 'booking_notified' && msg.bookingId && msg.sender !== tabIdRef.current) {
+                    knownBookingIds.current.add(msg.bookingId);
+                }
+            };
+        }
+
         return () => {
             window.removeEventListener('click', handleInteraction);
             window.removeEventListener('keydown', handleInteraction);
+            alertChannelRef.current?.close();
+            alertChannelRef.current = null;
         };
     }, []);
 
@@ -49,18 +66,34 @@ export default function BookingNotification() {
         const freshBookings = latestBookings.filter((b) => !knownBookingIds.current.has(b._id));
         if (freshBookings.length > 0) {
             const latest = freshBookings[0];
+            freshBookings.forEach((b) => knownBookingIds.current.add(b._id));
+
+            // Cross-tab deduplication: only one tab plays sound & claims this booking alert
+            let shouldPlaySound = true;
+            try {
+                const lastClaimed = localStorage.getItem(SOUND_CLAIM_STORAGE_KEY);
+                if (lastClaimed === latest._id) {
+                    shouldPlaySound = false;
+                } else {
+                    localStorage.setItem(SOUND_CLAIM_STORAGE_KEY, latest._id);
+                    alertChannelRef.current?.postMessage({
+                        type: 'booking_notified',
+                        bookingId: latest._id,
+                        sender: tabIdRef.current,
+                    });
+                }
+            } catch (_) {}
+
             setNewBooking(latest);
             setOpen(true);
 
-            if (audioRef.current && hasInteractedRef.current) {
+            if (shouldPlaySound && audioRef.current && hasInteractedRef.current) {
                 audioRef.current.play().catch(e => {
                     if (e.name !== 'NotAllowedError') {
                         console.error("Audio play failed:", e);
                     }
                 });
             }
-
-            freshBookings.forEach((b) => knownBookingIds.current.add(b._id));
         }
     }, [latestBookings]);
 

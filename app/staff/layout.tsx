@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { Box, CssBaseline, CircularProgress, IconButton, AppBar, Toolbar, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { Menu as MenuIcon } from "@mui/icons-material";
 import AdminSidebar from "@/components/admin/side_bar";
@@ -24,6 +24,7 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
+    const markedOnlineRef = useRef(false);
 
     // Load collapsed preference from localStorage
     useEffect(() => {
@@ -91,7 +92,8 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
         setIsAuthenticated(!!token);
         setLoading(false);
 
-        if (token && !isAuth) {
+        if (token && !isAuth && !markedOnlineRef.current) {
+            markedOnlineRef.current = true;
             try {
                 const userStr = localStorage.getItem('staffUser');
                 if (userStr) {
@@ -150,8 +152,8 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
     }, [isAuthenticated, isAuthPage]);
     */
 
-    // Heartbeat + notification/sidebar/booking counts are unified in StaffPollProvider
-    // (1 single request per minute instead of 6 separate polling requests per tab)
+    // Real-time notifications, sidebar counts, booking alerts & staff presence are powered by Ably via StaffPollProvider
+    // (zero recurring 60-second polling requests)
 
     const hideLayout = isAuthPage || (pathname === '/staff/clock-in-out' && !isAuthenticated);
 
