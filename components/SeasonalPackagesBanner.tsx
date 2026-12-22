@@ -22,8 +22,8 @@ export default function SeasonalPackagesBanner() {
     <div
       className={
         !collapsed
-          ? "fixed inset-x-0 sm:inset-x-auto sm:right-0 top-1/2 -translate-y-1/2 z-40 pointer-events-none flex justify-center sm:block px-4 sm:px-0"
-          : "fixed right-0 top-1/2 -translate-y-1/2 z-40 pointer-events-none"
+          ? "hidden md:block fixed right-0 top-1/2 -translate-y-1/2 z-40 pointer-events-none"
+          : "hidden md:block fixed right-0 top-1/2 -translate-y-1/2 z-40 pointer-events-none"
       }
     >
       <AnimatePresence mode="wait">

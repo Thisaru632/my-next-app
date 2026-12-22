@@ -31,6 +31,7 @@ const SLIDES = [
     alt: "Airport Transfers",
     title: "Airport Transfers",
     passion: "Seamless",
+    desc: "Seamless door-to-airport journeys with comfort and punctuality. Our professional drivers ensure you never miss a flight, with real-time tracking and immaculate vehicles standing by.",
   },
   {
     id: "2",
@@ -38,6 +39,7 @@ const SLIDES = [
     alt: "City Tours",
     title: "City Tours",
     passion: "Vibrant",
+    desc: "Discover the vibrant heart of the city with expert local guides. From ancient temples to bustling markets, immerse yourself in the culture, history and hidden gems of Sri Lanka's finest cities.",
   },
   {
     id: "3",
@@ -45,6 +47,7 @@ const SLIDES = [
     alt: "Island Tours",
     title: "Island Tours",
     passion: "Enchanting",
+    desc: "Enchanting escapes across breathtaking islands and hidden beaches. Explore pristine coastlines, turquoise lagoons, and secluded coves found only with a trusted local guide by your side.",
   },
   {
     id: "4",
@@ -52,6 +55,7 @@ const SLIDES = [
     alt: "Corporate Travel",
     title: "Corporate Travel",
     passion: "Professional",
+    desc: "Professional, efficient, and tailored business travel solutions. From executive airport transfers to full conference logistics, we handle every detail so your team can focus on what matters.",
   },
   {
     id: "5",
@@ -59,6 +63,7 @@ const SLIDES = [
     alt: "Wedding & Events",
     title: "Wedding & Events",
     passion: "Magical",
+    desc: "Magical moments crafted with elegance and unforgettable detail. Let us curate luxurious transportation and bespoke event travel that makes your special day truly extraordinary.",
   },
   {
     id: "6",
@@ -66,6 +71,7 @@ const SLIDES = [
     alt: "Long Distance",
     title: "Long Distance",
     passion: "Exploring",
+    desc: "Exploring far horizons with comfort, safety, and style. Whether crossing the island or journeying to remote highland retreats, our long-distance service keeps you relaxed every mile of the way.",
   },
 ];
 const INTERVAL_MS = 5500;
@@ -268,7 +274,7 @@ export default function HeroSection() {
 
       {/* HERO CONTENT — Two-Column Split Matching Sri Padaya Showcase Layout */}
       <div
-        className="relative flex-grow flex flex-col justify-center w-full px-4 sm:px-6 lg:pl-10 xl:pl-16 lg:pr-6 pt-24 pb-16 sm:pt-28 sm:pb-20 transition-opacity duration-500 overflow-x-hidden"
+        className="relative flex-grow flex flex-col justify-start w-full px-4 sm:px-6 lg:pl-10 xl:pl-16 lg:pr-6 pt-28 pb-20 sm:pt-36 lg:pt-40 sm:pb-24 transition-opacity duration-500 overflow-x-hidden"
         style={{ zIndex: 10, opacity: firstImageLoaded ? 1 : 0 }}
       >
         <style>{`
@@ -300,9 +306,9 @@ export default function HeroSection() {
           }
         `}</style>
 
-        <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-          {/* Left Space: Animated "SENU TOURS" Title & Premium Glass Info Card */}
-          <div className="w-full lg:w-[44%] xl:w-[46%] flex flex-col justify-center text-left lg:pr-4">
+        <div className="w-full flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
+          {/* Left Space: Animated Title & Sliding Category Cards */}
+          <div className="w-full lg:w-[44%] xl:w-[46%] flex flex-col justify-start text-left lg:pr-4">
             <div
               className="flex flex-wrap items-center gap-2.5 mb-4"
               style={{ animation: "heroFadeUp 0.65s ease-out both" }}
@@ -313,34 +319,45 @@ export default function HeroSection() {
               </div>
             </div>
 
-            <h1
-              aria-label="Senu Tours"
-              className="text-5xl sm:text-7xl xl:text-[5rem] 2xl:text-[5.5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
-            >
-              {"SENU TOURS".split("").map((char, idx) => (
-                <span
-                  key={idx}
-                  className="inline-block"
-                  style={{
-                    animation: `heroLetterReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 0.06}s both, heroLetterFloat 4s ease-in-out ${1.2 + idx * 0.12}s infinite`,
-                    whiteSpace: char === " " ? "pre" : "normal",
-                    color: idx >= 5 ? "#fcd34d" : "#ffffff",
-                    textShadow:
-                      idx >= 5
-                        ? "0 4px 28px rgba(251, 191, 36, 0.45)"
-                        : "0 6px 28px rgba(0, 0, 0, 0.75)",
-                  }}
+            {(() => {
+              const titleUpper = SLIDES[current].title.toUpperCase();
+              const firstSpaceIdx = titleUpper.indexOf(" ");
+              return (
+                <h1
+                  key={`hero-title-${SLIDES[current].id}`}
+                  aria-label={SLIDES[current].title}
+                  className="font-black tracking-tight leading-[1.08] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-nowrap whitespace-nowrap items-center"
+                  style={{ fontSize: "clamp(1.7rem, 3.2vw, 3.5rem)" }}
                 >
-                  {char === " " ? "\u00A0" : char}
-                </span>
-              ))}
-            </h1>
+                  {titleUpper.split("").map((char, idx) => {
+                    const isGold = firstSpaceIdx !== -1 && idx > firstSpaceIdx;
+                    return (
+                      <span
+                        key={idx}
+                        className="inline-block"
+                        style={{
+                          animation: `heroLetterReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 0.04}s both, heroLetterFloat 4s ease-in-out ${1.0 + idx * 0.1}s infinite`,
+                          whiteSpace: char === " " ? "pre" : "normal",
+                          color: isGold ? "#fcd34d" : "#ffffff",
+                          textShadow: isGold
+                            ? "0 4px 28px rgba(251, 191, 36, 0.45)"
+                            : "0 6px 28px rgba(0, 0, 0, 0.75)",
+                        }}
+                      >
+                        {char === " " ? "\u00A0" : char}
+                      </span>
+                    );
+                  })}
+                </h1>
+              );
+            })()}
 
             <p
-              className="mt-2 text-lg sm:text-xl xl:text-2xl font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
-              style={{ animation: "heroFadeUp 0.75s ease-out 0.45s both" }}
+              key={`hero-desc-${SLIDES[current].id}`}
+              className="mt-3 max-w-xl text-sm sm:text-base xl:text-lg text-emerald-50/90 leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]"
+              style={{ animation: "heroFadeUp 0.65s ease-out 0.15s both" }}
             >
-              Your Home, Your Journey, Your Hospitality Haven
+              {SLIDES[current].desc}
             </p>
 
             <div

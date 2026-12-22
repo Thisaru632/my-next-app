@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import HeroSection from "@/components/hero";
+import EmbedHeroSection from "@/components/embed/EmbedHeroSection";
 
 export default function SenuCabsBooking() {
   const root = useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ export default function SenuCabsBooking() {
 
   return <div id="sc-book" ref={root}>
     <meta name="robots" content="noindex,nofollow" />
-    <HeroSection />
+    <EmbedHeroSection />
     <style>{`
       html,body,main {background:transparent!important;padding:0!important;margin:0!important;min-height:0!important}
       body > :is(header,nav,footer),body > a[href*="wa.me"],body > div:has(> a[href*="wa.me"]),body > .fixed:not(.MuiModal-root):not(:has([role="dialog"])) {display:none!important}
