@@ -3,6 +3,7 @@
 import React from 'react';
 import { IconButton } from '@mui/material';
 import { Visibility, Map as MapIcon, MyLocation as MyLocationIcon, RemoveCircle, AddCircle } from '@mui/icons-material';
+import { Car, CreditCard, Gauge, MapPin, Navigation, Send, Users } from 'lucide-react';
 import { useHeroBooking } from './useHeroBooking';
 
 interface TripSummaryCardProps {
@@ -17,100 +18,128 @@ export function TripSummaryCard({ booking: h }: TripSummaryCardProps) {
   }
 
   return (
-    <div className="w-full lg:max-w-xs xl:max-w-sm rounded-xl p-3 sm:p-5" style={{ background: "rgba(255,255,255,0.75)", backdropFilter: "blur(24px) saturate(180%)", WebkitBackdropFilter: "blur(24px) saturate(180%)", border: "1px solid rgba(255,255,255,0.45)", boxShadow: "0 8px 40px 0 rgba(31, 38, 135, 0.14)", alignSelf: "flex-start", textAlign: "left" }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'linear-gradient(135deg, #0d9488, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    <div
+      className="w-full lg:max-w-xs xl:max-w-sm rounded-xl bg-white/95 backdrop-blur-md border border-white/60 shadow-lg overflow-hidden text-left"
+      style={{ alignSelf: "flex-start" }}
+    >
+      {/* Emerald-to-Navy Header Bar (Matching Sri Padaya Vehicle Card) */}
+      <div
+        className="px-3.5 py-2.5 text-white flex items-center justify-between gap-2"
+        style={{ background: "linear-gradient(135deg, #064e3b 0%, #0f172a 100%)" }}
+      >
+        <div>
+          <span className="block text-[9px] font-bold uppercase tracking-widest text-amber-300 leading-none">
+            Instant Estimate
+          </span>
+          <h3 className="text-sm font-extrabold leading-tight mt-0.5">
+            Trip Summary
+          </h3>
         </div>
-        <span style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.8rem', fontWeight: 700, color: '#0d9488', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Trip Estimate</span>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-amber-200">
+          <Navigation className="w-3 h-3 text-amber-300" />
+          {h.formData.tripType || 'Trip'}
+        </span>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <span style={{ fontSize: '1.1rem', flexShrink: 0, marginTop: '2px' }}>🗺️</span>
-            <div>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.68rem', color: '#4b5563', fontWeight: 600, textTransform: 'uppercase', marginBottom: '1px' }}>Trip Type</div>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.85rem', fontWeight: 600, color: '#111827' }}>{h.formData.tripType}</div>
+
+      <div className="p-3.5 space-y-2.5">
+        <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+            <Navigation className="w-3.5 h-3.5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-none">Trip Type</div>
+            <div className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">{h.formData.tripType}</div>
+          </div>
+        </div>
+
+        <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+            <Car className="w-3.5 h-3.5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-none">Selected Vehicle</div>
+            <div className="flex items-center justify-between gap-2 mt-0.5">
+              <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">{h.formData.vehicleType} — {h.formData.vehicleName}</div>
+              <button onClick={() => { h.setPhotosVehicle(h.formData.vehicleName); h.setOpenPhotosDialog(true); }} style={{ padding: '2px 7px', fontSize: '0.62rem', background: '#ecfdf5', border: '1px solid #6ee7b7', borderRadius: '6px', color: '#047857', cursor: 'pointer', fontWeight: 700, textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#047857'; e.currentTarget.style.color = '#fff'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#ecfdf5'; e.currentTarget.style.color = '#047857'; }}>
+                <Visibility sx={{ fontSize: '0.8rem' }} /> View
+              </button>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <span style={{ fontSize: '1.1rem', flexShrink: 0, marginTop: '2px' }}>🚗</span>
-            <div>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.68rem', color: '#4b5563', fontWeight: 600, textTransform: 'uppercase', marginBottom: '1px' }}>Selected Vehicle</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.85rem', fontWeight: 600, color: '#111827' }}>{h.formData.vehicleType} — {h.formData.vehicleName}</div>
-                <button onClick={() => { h.setPhotosVehicle(h.formData.vehicleName); h.setOpenPhotosDialog(true); }} style={{ padding: '3px 8px', fontSize: '0.65rem', background: 'rgba(13,148,136,0.08)', border: '1.5px solid rgba(13,148,136,0.35)', borderRadius: '6px', color: '#0d9488', cursor: 'pointer', fontWeight: 700, textTransform: 'uppercase' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = '#0d9488'; e.currentTarget.style.color = '#fff'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(13,148,136,0.08)'; e.currentTarget.style.color = '#0d9488'; }}>
-                  <Visibility sx={{ fontSize: '0.85rem' }} /> View
-                </button>
-              </div>
+        </div>
+
+        <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+            <Users className="w-3.5 h-3.5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-none">Capacity Details</div>
+            <div className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">
+              {h.formData.maxPersons > 0 ? `Max ${h.formData.maxPersons} Persons` : '—'}{h.formData.maxPersons > 0 && h.formData.maxBags > 0 && ' • '}{h.formData.maxBags > 0 && `Max ${h.formData.maxBags} Bags`}
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <span style={{ fontSize: '1.1rem', flexShrink: 0, marginTop: '2px' }}>👥</span>
-            <div>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.68rem', color: '#4b5563', fontWeight: 600, textTransform: 'uppercase', marginBottom: '1px' }}>Capacity Details</div>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.85rem', fontWeight: 600, color: '#111827' }}>
-                {h.formData.maxPersons > 0 ? `Max ${h.formData.maxPersons} Persons` : ''}{h.formData.maxPersons > 0 && h.formData.maxBags > 0 && ' • '}{h.formData.maxBags > 0 && `Max ${h.formData.maxBags} Bags`}
-              </div>
-            </div>
-          </div>
+        </div>
+
         {h.matchedPackage && (
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-            <span style={{ fontSize: '1.2rem', flexShrink: 0, marginTop: '2px' }}>💳</span>
-            <div style={{ width: '100%' }}>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.72rem', color: '#4b5563', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>Package Allowances</div>
-              <div style={{ padding: '8px', background: 'rgba(255,255,255,0.7)', borderRadius: '8px', border: '1px solid rgba(13,148,136,0.2)', fontSize: '0.68rem', color: '#111827', fontFamily: "'Montserrat', sans-serif" }}>
-                {h.formData.vehicleType !== 'SUV' && (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}><span style={{ color: '#4b5563' }}>Extra KM Rate:</span><span style={{ fontWeight: 700 }}>LKR {h.matchedPackage?.extraKMRate || 0}</span></div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#4b5563' }}>{(h.formData.tripType === 'Drop' || h.formData.tripType === 'One Way') ? 'Waiting Hour Rate:' : 'Extra Hour Rate:'}</span><span style={{ fontWeight: 700 }}>LKR {h.matchedPackage?.extraHrRate1 || 0}</span></div>
-                  </>
-                )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px dashed rgba(13,148,136,0.2)', paddingTop: '6px' }}>
-                  <span style={{ color: '#0d9488', fontWeight: 700, fontSize: '0.65rem' }}>{(h.formData.tripType === 'Drop' || h.formData.tripType === 'One Way') ? 'ADD WAITING HOURS:' : 'ADD EXTRA HOURS:'}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <IconButton size="small" onClick={() => h.handleChange('additionalHours', Math.max(0, (Number(h.formData.additionalHours) || 0) - 1))} sx={{ padding: '1px', border: '1.2px solid #0d9488', color: '#0d9488', opacity: (Number(h.formData.additionalHours) || 0) <= 0 ? 0.4 : 1 }} disabled={(Number(h.formData.additionalHours) || 0) <= 0}><RemoveCircle sx={{ fontSize: '16px' }} /></IconButton>
-                    <input type="number" value={h.formData.additionalHours === 0 ? "" : h.formData.additionalHours} onChange={(e) => h.handleChange('additionalHours', e.target.value === "" ? 0 : Math.max(0, parseInt(e.target.value) || 0))} style={{ width: '32px', height: '24px', textAlign: 'center', background: 'rgba(255,255,255,0.9)', border: '1.2px solid rgba(13,148,136,0.3)', borderRadius: '4px', fontFamily: "'Montserrat', sans-serif", fontSize: '0.8rem', fontWeight: 800, color: '#0d9488', outline: 'none' }} />
-                    <IconButton size="small" onClick={() => h.handleChange('additionalHours', (Number(h.formData.additionalHours) || 0) + 1)} sx={{ padding: '1px', border: '1.2px solid #0d9488', color: '#0d9488' }}><AddCircle sx={{ fontSize: '16px' }} /></IconButton>
-                  </div>
+          <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+              <CreditCard className="w-3.5 h-3.5 text-emerald-700" />
+              Package Allowances
+            </div>
+            <div style={{ padding: '6px 8px', background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.7rem', color: '#0f172a', fontFamily: "'Montserrat', sans-serif" }}>
+              {h.formData.vehicleType !== 'SUV' && (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}><span style={{ color: '#475569' }}>Extra KM Rate:</span><span style={{ fontWeight: 700 }}>LKR {h.matchedPackage?.extraKMRate || 0}</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#475569' }}>{(h.formData.tripType === 'Drop' || h.formData.tripType === 'One Way') ? 'Waiting Hour Rate:' : 'Extra Hour Rate:'}</span><span style={{ fontWeight: 700 }}>LKR {h.matchedPackage?.extraHrRate1 || 0}</span></div>
+                </>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', borderTop: '1px dashed #cbd5e1', paddingTop: '6px' }}>
+                <span style={{ color: '#047857', fontWeight: 700, fontSize: '0.65rem' }}>{(h.formData.tripType === 'Drop' || h.formData.tripType === 'One Way') ? 'ADD WAITING HOURS:' : 'ADD EXTRA HOURS:'}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <IconButton size="small" onClick={() => h.handleChange('additionalHours', Math.max(0, (Number(h.formData.additionalHours) || 0) - 1))} sx={{ padding: '1px', border: '1.2px solid #047857', color: '#047857', opacity: (Number(h.formData.additionalHours) || 0) <= 0 ? 0.4 : 1 }} disabled={(Number(h.formData.additionalHours) || 0) <= 0}><RemoveCircle sx={{ fontSize: '15px' }} /></IconButton>
+                  <input type="number" value={h.formData.additionalHours === 0 ? "" : h.formData.additionalHours} onChange={(e) => h.handleChange('additionalHours', e.target.value === "" ? 0 : Math.max(0, parseInt(e.target.value) || 0))} style={{ width: '30px', height: '22px', textAlign: 'center', background: '#ffffff', border: '1.2px solid #cbd5e1', borderRadius: '4px', fontFamily: "'Montserrat', sans-serif", fontSize: '0.78rem', fontWeight: 800, color: '#047857', outline: 'none' }} />
+                  <IconButton size="small" onClick={() => h.handleChange('additionalHours', (Number(h.formData.additionalHours) || 0) + 1)} sx={{ padding: '1px', border: '1.2px solid #047857', color: '#047857' }}><AddCircle sx={{ fontSize: '15px' }} /></IconButton>
                 </div>
               </div>
             </div>
           </div>
         )}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <span style={{ fontSize: '1.1rem', flexShrink: 0, marginTop: '2px' }}>📍</span>
-            <div style={{ flexGrow: 1 }}>
-              <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.68rem', color: '#4b5563', fontWeight: 600, textTransform: 'uppercase', marginBottom: '1px' }}>Route Distance</div>
-              {h.routeLoading ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                  <div style={{ width: '10px', height: '10px', border: '1.5px solid rgba(13,148,136,0.25)', borderTop: '1.5px solid #0d9488', borderRadius: '50%', animation: 'loc-spin 0.7s linear infinite' }} />
-                  <span style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.75rem', color: '#0d9488', fontWeight: 600 }}>Calculating...</span>
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '1rem', fontWeight: 700, color: '#111827' }}>{h.routeDistance ? Math.ceil(h.routeDistance / 1000) : '0'} km</div>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      <button onClick={h.handleViewDirections} disabled={!h.routeDistance} style={{ padding: '3px 8px', fontSize: '0.65rem', background: 'rgba(13,148,136,0.08)', border: '1.5px solid rgba(13,148,136,0.35)', borderRadius: '6px', color: '#0d9488', cursor: h.routeDistance ? 'pointer' : 'not-allowed', opacity: h.routeDistance ? 1 : 0.4, fontWeight: 700 }}>
-                        <MapIcon sx={{ fontSize: '0.85rem' }} /> View
-                      </button>
-                      <button onClick={() => { if (h.routeDistance) h.setOpenNearbyViewer(true); }} disabled={!h.routeDistance} style={{ padding: '3px 8px', fontSize: '0.65rem', background: 'rgba(59,130,246,0.08)', border: '1.5px solid rgba(59,130,246,0.35)', borderRadius: '6px', color: '#3b82f6', cursor: h.routeDistance ? 'pointer' : 'not-allowed', opacity: h.routeDistance ? 1 : 0.4, fontWeight: 700 }}>
-                        <MyLocationIcon sx={{ fontSize: '0.85rem' }} /> Nearby
-                      </button>
-                    </div>
-                  </div>
-                  {h.routeDuration !== null && <div style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.72rem', color: '#4b5563', marginTop: '1px' }}>Est. Drive: {h.routeDuration >= 3600 ? `${Math.floor(h.routeDuration / 3600)}h ${Math.round((h.routeDuration % 3600) / 60)}m` : `${Math.round(h.routeDuration / 60)} min`}</div>}
-                  {h.matchedPackage && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginTop: '3px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ fontSize: '0.75rem' }}>ℹ️</span><span style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.68rem', color: '#0d9488', fontWeight: 600 }}>{h.matchedPackage.hrs} Free Hours Included</span></div>
-                      {Number(h.formData.additionalHours) > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ fontSize: '0.75rem' }}>➕</span><span style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.68rem', color: '#0d9488', fontWeight: 600 }}>{h.formData.additionalHours} Extra Hours Added (@ LKR {h.matchedPackage?.extraHrRate1 || 0}/h)</span></div>}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+
+        <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 flex items-start gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <Gauge className="w-3.5 h-3.5" />
           </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-none">Route Distance</div>
+            {h.routeLoading ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                <div style={{ width: '10px', height: '10px', border: '1.5px solid rgba(4,120,87,0.25)', borderTop: '1.5px solid #047857', borderRadius: '50%', animation: 'loc-spin 0.7s linear infinite' }} />
+                <span style={{ fontFamily: "'Montserrat', sans-serif", fontSize: '0.74rem', color: '#047857', fontWeight: 600 }}>Calculating...</span>
+              </div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap', marginTop: '3px' }}>
+                  <div className="text-sm font-extrabold text-slate-900">{h.routeDistance ? Math.ceil(h.routeDistance / 1000) : '0'} km</div>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    <button onClick={h.handleViewDirections} disabled={!h.routeDistance} style={{ padding: '2px 7px', fontSize: '0.62rem', background: '#ecfdf5', border: '1px solid #6ee7b7', borderRadius: '6px', color: '#047857', cursor: h.routeDistance ? 'pointer' : 'not-allowed', opacity: h.routeDistance ? 1 : 0.45, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <MapIcon sx={{ fontSize: '0.8rem' }} /> View
+                    </button>
+                    <button onClick={() => { if (h.routeDistance) h.setOpenNearbyViewer(true); }} disabled={!h.routeDistance} style={{ padding: '2px 7px', fontSize: '0.62rem', background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: '6px', color: '#1d4ed8', cursor: h.routeDistance ? 'pointer' : 'not-allowed', opacity: h.routeDistance ? 1 : 0.45, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <MyLocationIcon sx={{ fontSize: '0.8rem' }} /> Nearby
+                    </button>
+                  </div>
+                </div>
+                {h.routeDuration !== null && <div className="text-[11px] text-slate-600 mt-0.5">Est. Drive: {h.routeDuration >= 3600 ? `${Math.floor(h.routeDuration / 3600)}h ${Math.round((h.routeDuration % 3600) / 60)}m` : `${Math.round(h.routeDuration / 60)} min`}</div>}
+                {h.matchedPackage && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginTop: '3px' }}>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700"><MapPin className="w-3 h-3" /> {h.matchedPackage.hrs} Free Hours Included</div>
+                    {Number(h.formData.additionalHours) > 0 && <div className="text-[11px] font-semibold text-emerald-700">+ {h.formData.additionalHours} Extra Hours (@ LKR {h.matchedPackage?.extraHrRate1 || 0}/h)</div>}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
         {h.formData.pickupLocation && h.formData.dropoffLocation && 
          (h.formData.tripType !== 'Return' || h.formData.destinations.some(d => d.address.trim())) && 
          (h.formData.vehicleType === 'SUV' || h.formData.tripType) && (
@@ -236,11 +265,11 @@ export function TripSummaryCard({ booking: h }: TripSummaryCardProps) {
                 };
 
                 return (
-                  <button onClick={handleBtnClick} className="inline-flex items-center justify-center text-white uppercase w-full"
-                    style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 600, fontSize: "0.85rem", letterSpacing: "0.04em", border: "1.8px solid #0d9488", borderRadius: "12px", padding: "0.85rem 1.6rem", background: "linear-gradient(135deg, #0d9488 0%, #3b82f6 100%)", color: "#ffffff", transition: "all 0.3s ease", cursor: "pointer", boxShadow: "0 4px 14px 0 rgba(13,148,136,0.39)" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "linear-gradient(135deg, #0f766e 0%, #2563eb 100%)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "linear-gradient(135deg, #0d9488 0%, #3b82f6 100%)"; e.currentTarget.style.transform = "translateY(0)"; }}
-                  >Request Booking <span className="ml-2">→</span></button>
+                  <button onClick={handleBtnClick} className="inline-flex items-center justify-center gap-2 w-full rounded-lg font-extrabold text-xs sm:text-sm shadow-lg transition-all cursor-pointer"
+                    style={{ padding: "0.75rem 1.25rem", background: "linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)", color: "#020617", border: "none" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.filter = "brightness(1.06)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.filter = "none"; e.currentTarget.style.transform = "translateY(0)"; }}
+                  ><Send className="w-4 h-4" /> Request Booking</button>
                 );
               })()}
             </div>

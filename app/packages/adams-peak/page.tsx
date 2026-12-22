@@ -269,7 +269,7 @@ export default function AdamsPeakPackageDetailsPage() {
 
                     <h1
                         aria-label="Sri Padaya (Adam's Peak) Special Packages"
-                        className="text-5xl sm:text-6xl xl:text-7xl 2xl:text-[5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
+                        className="text-5xl sm:text-7xl xl:text-[5rem] 2xl:text-[5.5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
                     >
                         {"SRI PADAYA".split('').map((char, idx) => (
                             <span
@@ -290,7 +290,7 @@ export default function AdamsPeakPackageDetailsPage() {
                     </h1>
 
                     <p
-                        className="mt-2 text-lg sm:text-xl xl:text-2xl font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
+                        className="mt-2 text-xl sm:text-2xl xl:text-[1.75rem] font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
                         style={{ animation: 'adamsFadeUp 0.75s ease-out 0.45s both' }}
                     >
                         (Adam&apos;s Peak) — Special Seasonal Packages
@@ -305,28 +305,28 @@ export default function AdamsPeakPackageDetailsPage() {
                         className="mt-5 max-w-2xl rounded-3xl bg-gradient-to-br from-[#041d1a]/75 via-[#062c28]/65 to-[#020f17]/75 backdrop-blur-md border border-white/20 border-l-4 border-l-amber-300/80 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.5)] space-y-4"
                         style={{ animation: 'adamsFadeUp 0.8s ease-out 0.7s both' }}
                     >
-                        <p className="text-sm sm:text-base text-emerald-50/95 leading-relaxed font-normal">
+                        <p className="text-base sm:text-lg text-emerald-50/95 leading-relaxed font-normal">
                             Rising <strong className="text-white font-semibold">2,243 meters</strong> in Sri Lanka&apos;s central highlands, <strong className="text-amber-200 font-semibold">Sri Padaya (Adam&apos;s Peak)</strong> is a revered sacred mountain celebrated for its illuminated night-climb trail, spiritual summit footprint, and unforgettable sunrise above a sea of clouds. Plan your pilgrimage with comfortable private A/C vehicles, experienced drivers, and transparent seasonal package rates.
                         </p>
-                        <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
+                        <p className="text-base sm:text-lg text-emerald-100/90 leading-relaxed">
                             The annual pilgrimage season starts in <strong className="text-amber-300 font-bold">December</strong> (Unduvap Poya) and ends in <strong className="text-amber-300 font-bold">May</strong> (Vesak Poya), welcoming devotees and travelers from across the world.
                         </p>
 
                         {/* Season & Route Info Pills */}
                         <div className="pt-1 flex flex-wrap items-center gap-2">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-50 text-xs font-bold shadow-sm">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-50 text-xs sm:text-sm font-bold shadow-sm">
                                 <Calendar className="w-3.5 h-3.5 text-amber-300" />
                                 Season: <span className="text-amber-200">December – May</span>
                             </div>
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold">
                                 <MapPin className="w-3.5 h-3.5 text-amber-300" />
                                 Colombo → Sri Pada (Hatton Route)
                             </div>
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold">
                                 <Gauge className="w-3.5 h-3.5 text-amber-300" />
                                 300km Included
                             </div>
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold">
                                 <Clock className="w-3.5 h-3.5 text-amber-300" />
                                 43hrs Duration
                             </div>
@@ -337,8 +337,8 @@ export default function AdamsPeakPackageDetailsPage() {
                             <div className="rounded-xl bg-white/92 backdrop-blur-md border border-white/50 p-3 shadow-md flex items-start gap-2 transition-transform duration-300 hover:-translate-y-0.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="font-bold text-slate-900 text-xs leading-tight">With Driver &amp; Fuel Included</h3>
-                                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-tight">With Driver &amp; Fuel Included</h3>
+                                    <p className="text-xs text-slate-600 mt-1 leading-snug">
                                         Courteous, hill-country experienced driver and full fuel for 300km.
                                     </p>
                                 </div>
@@ -346,8 +346,8 @@ export default function AdamsPeakPackageDetailsPage() {
                             <div className="rounded-xl bg-white/92 backdrop-blur-md border border-white/50 p-3 shadow-md flex items-start gap-2 transition-transform duration-300 hover:-translate-y-0.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="font-bold text-slate-900 text-xs leading-tight">Flexible Nallathanniya &amp; Hatton Trips</h3>
-                                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-tight">Flexible Nallathanniya &amp; Hatton Trips</h3>
+                                    <p className="text-xs text-slate-600 mt-1 leading-snug">
                                         Colombo pickup with 43hrs waiting time for your climb and return.
                                     </p>
                                 </div>
@@ -355,8 +355,8 @@ export default function AdamsPeakPackageDetailsPage() {
                             <div className="rounded-xl bg-white/92 backdrop-blur-md border border-white/50 p-3 shadow-md flex items-start gap-2 transition-transform duration-300 hover:-translate-y-0.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="font-bold text-slate-900 text-xs leading-tight">24/7 Support &amp; Hotline</h3>
-                                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-tight">24/7 Support &amp; Hotline</h3>
+                                    <p className="text-xs text-slate-600 mt-1 leading-snug">
                                         Round-the-clock assistance — call <strong>0112 787 787 / 0702 787 787</strong>.
                                     </p>
                                 </div>
@@ -376,10 +376,10 @@ export default function AdamsPeakPackageDetailsPage() {
                                     <Car className="w-3 h-3" />
                                     Choose Your Vehicle
                                 </div>
-                                <h2 className="text-base sm:text-lg font-extrabold text-white drop-shadow-md">
+                                <h2 className="text-lg sm:text-xl font-extrabold text-white drop-shadow-md">
                                     Available Vehicles &amp; Seasonal Rates
                                 </h2>
-                                <p className="text-[11px] text-emerald-100/90 mt-0.5 drop-shadow">
+                                <p className="text-xs sm:text-sm text-emerald-100/90 mt-0.5 drop-shadow">
                                     Select any vehicle below to send your Sri Padaya (Adam&apos;s Peak) booking request.
                                 </p>
                             </div>
@@ -398,15 +398,15 @@ export default function AdamsPeakPackageDetailsPage() {
                                                 }}
                                             >
                                                 <div className="min-w-0">
-                                                    <span className="text-[8px] font-bold uppercase tracking-widest text-amber-300 block leading-none">
+                                                    <span className="text-[9px] font-bold uppercase tracking-widest text-amber-300 block leading-none">
                                                         {pkg.vehicleType} Package
                                                     </span>
-                                                    <h3 className="text-xs font-extrabold leading-tight mt-0.5 truncate" title={pkg.name}>
+                                                    <h3 className="text-sm font-extrabold leading-tight mt-0.5 truncate" title={pkg.name}>
                                                         {pkg.name}
                                                     </h3>
                                                 </div>
-                                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-white/15 text-[9px] font-bold text-amber-200 flex-shrink-0">
-                                                    <Users className="w-2.5 h-2.5 text-amber-300" />
+                                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-amber-200 flex-shrink-0">
+                                                    <Users className="w-3 h-3 text-amber-300" />
                                                     {pkg.maxPersons} Pax
                                                 </span>
                                             </div>
@@ -427,10 +427,10 @@ export default function AdamsPeakPackageDetailsPage() {
 
                                             <div className="px-2.5 pt-2 pb-1.5">
                                                 <div className="flex items-baseline justify-between gap-1">
-                                                    <span className="text-[10px] font-semibold text-slate-500 leading-tight">
+                                                    <span className="text-xs font-semibold text-slate-500 leading-tight">
                                                         Driver &amp; Fuel
                                                     </span>
-                                                    <span className="text-sm sm:text-base font-extrabold text-emerald-700 whitespace-nowrap">
+                                                    <span className="text-base sm:text-lg font-extrabold text-emerald-700 whitespace-nowrap">
                                                         {pkg.price}
                                                     </span>
                                                 </div>
@@ -441,9 +441,9 @@ export default function AdamsPeakPackageDetailsPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => setSelectedVehicle(pkg)}
-                                                className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] shadow transition-all active:scale-95 cursor-pointer"
+                                                className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm shadow transition-all active:scale-95 cursor-pointer"
                                             >
-                                                <Send className="w-3 h-3" />
+                                                <Send className="w-3.5 h-3.5" />
                                                 Send Request
                                             </button>
                                         </div>
@@ -455,16 +455,16 @@ export default function AdamsPeakPackageDetailsPage() {
                         {/* Terms & Hotline Box */}
                         <div className="rounded-xl bg-white/92 backdrop-blur-md border border-emerald-200/80 p-3 sm:p-3.5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                             <div>
-                                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900">
+                                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
                                     Need a custom pickup or group bus?
                                 </h3>
-                                <p className="text-[11px] text-slate-600 mt-0.5">
+                                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                                     Call our 24/7 booking desk for custom pickup cities, multi-vehicle groups, or T&amp;C inquiries.
                                 </p>
                             </div>
                             <a
                                 href="tel:0702787787"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md whitespace-nowrap transition-colors"
                             >
                                 <Phone className="w-3.5 h-3.5" />
                                 0702 787 787

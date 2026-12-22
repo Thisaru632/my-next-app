@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Snackbar, Alert, Dialog } from '@mui/material';
 import { TrendingFlat, Loop } from '@mui/icons-material';
+import { Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import AuthModal from './AuthModal';
 import RouteViewer from './RouteViewer';
@@ -23,12 +25,48 @@ import { BookingFormCard } from './BookingFormCard';
 import { TripSummaryCard } from './TripSummaryCard';
 
 const SLIDES = [
-  { src: "/hero/srilanka-hill-country.jpg", alt: "Sri Lanka Hill Country — Nine Arch Bridge" },
-  { src: "/hero/srilanka-beach.jpg", alt: "Sri Lanka Beach — Southern Coast" },
-  { src: "/hero/srilanka-mountains.jpg", alt: "Sri Lanka Mountains — Misty Highlands" },
-  { src: "/hero/srilanka-culture.jpg", alt: "Sri Lanka Culture — Kandy Perahera" },
-  { src: "/hero/srilanka-wildlife.jpg", alt: "Sri Lanka Wildlife — Yala Leopard" },
-  { src: "/hero/srilanka-city.jpg", alt: "Sri Lanka City — Colombo Skyline" },
+  {
+    id: "1",
+    src: "/service/journey-airport.jpg",
+    alt: "Airport Transfers",
+    title: "Airport Transfers",
+    passion: "Seamless",
+  },
+  {
+    id: "2",
+    src: "/service/journey-city.jpg",
+    alt: "City Tours",
+    title: "City Tours",
+    passion: "Vibrant",
+  },
+  {
+    id: "3",
+    src: "/service/journey-island.jpg",
+    alt: "Island Tours",
+    title: "Island Tours",
+    passion: "Enchanting",
+  },
+  {
+    id: "4",
+    src: "/service/journey-corporate.jpg",
+    alt: "Corporate Travel",
+    title: "Corporate Travel",
+    passion: "Professional",
+  },
+  {
+    id: "5",
+    src: "/service/journey-wedding.jpg",
+    alt: "Wedding & Events",
+    title: "Wedding & Events",
+    passion: "Magical",
+  },
+  {
+    id: "6",
+    src: "/service/journey-long-distance.jpg",
+    alt: "Long Distance",
+    title: "Long Distance",
+    passion: "Exploring",
+  },
 ];
 const INTERVAL_MS = 5500;
 
@@ -51,17 +89,17 @@ export default function HeroSection() {
   const rideMode = ride && h.requestSent;
   useEffect(() => { if (!rideMode) setCopied(false); }, [rideMode]);
   useEffect(() => {
-    if (location.pathname.replace(/\/$/,'') !== '/embed/booking' || new URLSearchParams(location.search).get('view') !== 'ride') return;
+    if (location.pathname.replace(/\/$/, '') !== '/embed/booking' || new URLSearchParams(location.search).get('view') !== 'ride') return;
     setRide(true);
     function shift(event: MessageEvent) {
       if (event.source !== window.parent || event.origin !== 'https://senucabs.com' || event.data?.type !== 'ride:scroll') return;
       const box = document.getElementById('trip-summary-section');
       if (!box || !box.parentElement || !Number.isFinite(event.data.y)) return;
       const max = box.parentElement.clientHeight - box.offsetHeight - 10;
-      box.style.transform = 'translateY(' + (innerWidth >= 760 ? Math.max(0,Math.min(max,event.data.y)) : 0) + 'px)';
+      box.style.transform = 'translateY(' + (innerWidth >= 760 ? Math.max(0, Math.min(max, event.data.y)) : 0) + 'px)';
     }
-    window.addEventListener('message',shift);
-    return () => window.removeEventListener('message',shift);
+    window.addEventListener('message', shift);
+    return () => window.removeEventListener('message', shift);
   }, []);
   const rideRef = String(h.submittedBookingData?.bookingRefNo || '');
 
@@ -107,7 +145,7 @@ export default function HeroSection() {
 
   const next = useCallback(() => {
     setCurrent((prev) => {
-      const n = (prev + 1) % SLIDES.length;
+      const n = (prev - 1 + SLIDES.length) % SLIDES.length;
       setPrevSlide(prev);
       return n;
     });
@@ -123,39 +161,39 @@ export default function HeroSection() {
 
   // Prevent accidental navigation if form is dirty
   useEffect(() => {
-      if (!h.isFormDirty) {
-          lastDirtyRef.current = false;
-          return;
+    if (!h.isFormDirty) {
+      lastDirtyRef.current = false;
+      return;
+    }
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "You have unsaved changes in your booking. Are you sure you want to leave?";
+      return e.returnValue;
+    };
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (h.isFormDirty) {
+        h.setShowBackConfirm(true);
+        // Re-push current state to stay on page
+        window.history.pushState(null, "", window.location.pathname);
       }
+    };
 
-      const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-          e.preventDefault();
-          e.returnValue = "You have unsaved changes in your booking. Are you sure you want to leave?";
-          return e.returnValue;
-      };
+    window.addEventListener("beforeunload", handleBeforeUnload);
 
-      const handlePopState = (e: PopStateEvent) => {
-          if (h.isFormDirty) {
-              h.setShowBackConfirm(true);
-              // Re-push current state to stay on page
-              window.history.pushState(null, "", window.location.pathname);
-          }
-      };
+    // Push initial state to let us catch the NEXT back button press ONLY ONCE
+    if (!lastDirtyRef.current) {
+      window.history.pushState(null, "", window.location.pathname);
+      lastDirtyRef.current = true;
+    }
 
-      window.addEventListener("beforeunload", handleBeforeUnload);
-      
-      // Push initial state to let us catch the NEXT back button press ONLY ONCE
-      if (!lastDirtyRef.current) {
-          window.history.pushState(null, "", window.location.pathname);
-          lastDirtyRef.current = true;
-      }
-      
-      window.addEventListener("popstate", handlePopState);
+    window.addEventListener("popstate", handlePopState);
 
-      return () => {
-          window.removeEventListener("beforeunload", handleBeforeUnload);
-          window.removeEventListener("popstate", handlePopState);
-      };
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+    };
   }, [h.isFormDirty, h.setShowBackConfirm]);
 
   const goTo = (i: number) => {
@@ -165,9 +203,9 @@ export default function HeroSection() {
   };
 
   return (
-    <section data-ride={ride ? "on" : undefined}
-      className="relative w-full overflow-hidden transition-all duration-500 ease-in-out hero-container flex flex-col"
-      style={{ minHeight: "100dvh", background: "#071d24" }}
+    <section
+      className="relative w-full min-h-[100dvh] md:min-h-[125dvh] overflow-hidden transition-all duration-500 ease-in-out hero-container flex flex-col"
+      style={{ background: "#071d24" }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -192,8 +230,8 @@ export default function HeroSection() {
                 transform: isActive
                   ? "translate3d(0, 0, 0) scale(1)"
                   : isPrevious
-                    ? "translate3d(0, -3%, 0) scale(1.04)"
-                    : "translate3d(0, 4%, 0) scale(1.08)",
+                    ? "translate3d(4%, 0, 0) scale(1.04)"
+                    : "translate3d(-4%, 0, 0) scale(1.06)",
                 transition: isActive
                   ? "opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)"
                   : "opacity 1.1s ease-out, transform 1.4s ease-out",
@@ -220,7 +258,7 @@ export default function HeroSection() {
               <div
                 className="absolute inset-0"
                 style={{
-                  background: "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(15,23,28,0.42) 50%, rgba(10,18,22,0.72) 100%)",
+                  background: "linear-gradient(180deg, rgba(4,29,26,0.62) 0%, rgba(6,44,40,0.52) 50%, rgba(2,15,23,0.82) 100%)",
                 }}
               />
             </div>
@@ -228,31 +266,154 @@ export default function HeroSection() {
         })}
       </div>
 
-      {/* HERO CONTENT */}
-      <div className="relative flex-grow flex flex-col items-center justify-center px-4 pt-16 sm:pt-40 pb-20 text-center transition-opacity duration-500 overflow-x-hidden" style={{ zIndex: 10, opacity: firstImageLoaded ? 1 : 0 }}>
-        <div className="w-full max-w-4xl mx-auto">
-          {/* Headline */}
-          <div className="mb-4 sm:mb-6 px-4" style={{ animation: "fadeInUp 1s ease-out" }}>
-            <h1 className="text-white font-semibold tracking-tight mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.7rem, 6vw, 4.5rem)", lineHeight: 1.1, textShadow: "0 4px 24px rgba(0,0,0,0.6)" }}>SENU TOURS</h1>
-            <p className="text-white uppercase leading-relaxed mx-auto max-w-sm sm:max-w-lg" style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 400, letterSpacing: "0.08em", fontSize: "clamp(0.6rem, 2vw, 0.95rem)", textShadow: "0 2px 10px rgba(0,0,0,0.5)", opacity: 0.95 }}>
+      {/* HERO CONTENT — Two-Column Split Matching Sri Padaya Showcase Layout */}
+      <div
+        className="relative flex-grow flex flex-col justify-center w-full px-4 sm:px-6 lg:pl-10 xl:pl-16 lg:pr-6 pt-24 pb-16 sm:pt-28 sm:pb-20 transition-opacity duration-500 overflow-x-hidden"
+        style={{ zIndex: 10, opacity: firstImageLoaded ? 1 : 0 }}
+      >
+        <style>{`
+          @keyframes heroLetterReveal {
+            0% {
+              opacity: 0;
+              transform: translateY(26px) scale(0.92);
+              filter: blur(6px);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0) scale(1);
+              filter: blur(0);
+            }
+          }
+          @keyframes heroLetterFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+          }
+          @keyframes heroFadeUp {
+            0% {
+              opacity: 0;
+              transform: translateY(18px);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}</style>
+
+        <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          {/* Left Space: Animated "SENU TOURS" Title & Premium Glass Info Card */}
+          <div className="w-full lg:w-[44%] xl:w-[46%] flex flex-col justify-center text-left lg:pr-4">
+            <div
+              className="flex flex-wrap items-center gap-2.5 mb-4"
+              style={{ animation: "heroFadeUp 0.65s ease-out both" }}
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/45 backdrop-blur-md text-amber-200 text-xs sm:text-sm font-bold tracking-[0.2em] uppercase shadow-[0_0_24px_rgba(251,191,36,0.18)]">
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                Sri Lanka Private Tours &amp; Cabs
+              </div>
+            </div>
+
+            <h1
+              aria-label="Senu Tours"
+              className="text-5xl sm:text-7xl xl:text-[5rem] 2xl:text-[5.5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
+            >
+              {"SENU TOURS".split("").map((char, idx) => (
+                <span
+                  key={idx}
+                  className="inline-block"
+                  style={{
+                    animation: `heroLetterReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 0.06}s both, heroLetterFloat 4s ease-in-out ${1.2 + idx * 0.12}s infinite`,
+                    whiteSpace: char === " " ? "pre" : "normal",
+                    color: idx >= 5 ? "#fcd34d" : "#ffffff",
+                    textShadow:
+                      idx >= 5
+                        ? "0 4px 28px rgba(251, 191, 36, 0.45)"
+                        : "0 6px 28px rgba(0, 0, 0, 0.75)",
+                  }}
+                >
+                  {char === " " ? "\u00A0" : char}
+                </span>
+              ))}
+            </h1>
+
+            <p
+              className="mt-2 text-lg sm:text-xl xl:text-2xl font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
+              style={{ animation: "heroFadeUp 0.75s ease-out 0.45s both" }}
+            >
               Your Home, Your Journey, Your Hospitality Haven
             </p>
+
+            <div
+              className="mt-3 h-1 w-28 rounded-full bg-gradient-to-r from-amber-300 via-emerald-300 to-transparent"
+              style={{ animation: "heroFadeUp 0.75s ease-out 0.55s both" }}
+            />
+
+            {/* Active Category Label + Left-to-Right Sliding Category Cards */}
+            <div className="mt-7 w-full max-w-xl" style={{ animation: "heroFadeUp 0.8s ease-out 0.65s both" }}>
+              <div className="flex items-center gap-2.5 mb-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-amber-300 text-[11px] font-bold tracking-[0.16em] uppercase">
+                  {String(current + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")} &middot; {SLIDES[current].passion}
+                </span>
+                <span className="text-sm sm:text-base font-bold text-white drop-shadow">
+                  {SLIDES[current].title}
+                </span>
+              </div>
+
+              <div className="flex items-end gap-3 overflow-hidden py-1">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {Array.from({ length: 4 }, (_, offset) => {
+                    const idx = (current + offset) % SLIDES.length;
+                    const slide = SLIDES[idx];
+                    const isLead = offset === 0;
+                    return (
+                      <motion.button
+                        key={slide.id}
+                        type="button"
+                        layout
+                        onClick={() => goTo(idx)}
+                        initial={{ opacity: 0, x: -48, scale: 0.92 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: 48, scale: 0.92 }}
+                        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                        className={`group relative flex-shrink-0 rounded-2xl overflow-hidden text-left cursor-pointer border transition-shadow duration-300 ${isLead
+                            ? "w-[132px] sm:w-[152px] h-[182px] sm:h-[208px] border-amber-300/80 shadow-[0_14px_34px_rgba(0,0,0,0.55)]"
+                            : "w-[108px] sm:w-[126px] h-[150px] sm:h-[172px] border-white/25 opacity-85 hover:opacity-100 shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+                          }`}
+                      >
+                        <img
+                          src={slide.src}
+                          alt={slide.title}
+                          loading="eager"
+                          decoding="async"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                        <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                          <span className="block text-[9px] font-bold uppercase tracking-widest text-amber-300 leading-none mb-1">
+                            {slide.passion}
+                          </span>
+                          <span className="block text-xs sm:text-sm font-extrabold text-white leading-tight drop-shadow">
+                            {slide.title}
+                          </span>
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            </div>
           </div>
 
-          {/* Form and Summary */}
-          <div className="flex flex-col lg:flex-row justify-center items-start gap-6 sm:gap-4 mt-2 mb-4 w-full" style={{ animation: "fadeInUp 1s ease-out 0.3s both" }}>
-            <BookingFormCard booking={h} />
-            {ride && <style>{`
-              @media(min-width:760px){
-                #sc-book [data-ride] .max-w-4xl {max-width:1100px!important}
-                #sc-book [data-ride] .max-w-4xl > .flex {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-              }
-              @media(max-width:759px){
-                #sc-book [data-ride] .max-w-4xl > .flex {display:flex!important;flex-direction:column!important}
-              }
-            `}</style>}
-            <div id="trip-summary-section" className="w-full lg:w-auto">
-              <TripSummaryCard booking={h} />
+          {/* Right-Side Fare Estimate Section */}
+          <div
+            className="w-full lg:w-[54%] xl:w-[50%] max-w-[780px] space-y-4"
+            style={{ animation: "heroFadeUp 0.9s ease-out 0.3s both" }}
+          >
+            <div className="flex flex-col xl:flex-row justify-center items-start gap-4 w-full">
+              <BookingFormCard booking={h} />
+              <div id="trip-summary-section" className="w-full xl:w-auto">
+                <TripSummaryCard booking={h} />
+              </div>
             </div>
           </div>
         </div>
@@ -275,17 +436,17 @@ export default function HeroSection() {
       </div>
 
       {/* DIALOGS */}
-      <VehicleModelDialog 
-        open={h.openVehicleDialog} 
-        onClose={() => h.setOpenVehicleDialog(false)} 
-        vehicleType={h.selectedCategory} 
-        vehicleName={h.formData.vehicleName} 
-        models={h.currentCategoryVehicles.models} 
-        onSelect={h.handleVehicleSelect} 
-        vehiclePricesMap={h.vehiclePricesMap} 
+      <VehicleModelDialog
+        open={h.openVehicleDialog}
+        onClose={() => h.setOpenVehicleDialog(false)}
+        vehicleType={h.selectedCategory}
+        vehicleName={h.formData.vehicleName}
+        models={h.currentCategoryVehicles.models}
+        onSelect={h.handleVehicleSelect}
+        vehiclePricesMap={h.vehiclePricesMap}
         vehicleDiscountsMap={h.vehicleDiscountsMap}
-        showPrices={h.selectedCategory !== 'SUV' && (h.formData.tripType === 'Drop' 
-          ? !!(h.formData.pickupLocation && h.formData.dropoffLocation) 
+        showPrices={h.selectedCategory !== 'SUV' && (h.formData.tripType === 'Drop'
+          ? !!(h.formData.pickupLocation && h.formData.dropoffLocation)
           : !!(h.formData.pickupLocation && h.formData.destinations[0]?.address.trim())
         ) && (h.routeDistance !== null && h.routeDistance > 0)}
       />
@@ -294,17 +455,17 @@ export default function HeroSection() {
       <ProvinceBlockDialog open={h.showProvinceBlockDialog} onClose={() => h.setShowProvinceBlockDialog(false)} onCall={() => h.setShowCallPopup(true)} provinceName={h.blockedProvinceName} />
       <DropHireSuggestionDialog open={h.showDropHireSuggestion} onClose={() => h.setShowDropHireSuggestion(false)} onReconsider={() => { h.setShowDropHireSuggestion(false); h.setOpenTripTypeDialog(true); }} onConfirm={() => { h.setAcknowledgedDropHireSuggestion(true); h.setShowDropHireSuggestion(false); h.setOpenPersonalDialog(true); }} />
       {rideMode && <Dialog open={h.openPersonalDialog} onClose={h.handleClosePersonalDialog} aria-labelledby="ride-thanks">
-        <div style={{padding:'26px 22px',textAlign:'center',maxWidth:400,color:'#171717',background:'white',fontFamily:'Arial,sans-serif',position:'relative'}}>
-          <button style={{position:'absolute',right:16,top:8,fontSize:23}} aria-label="Close" onClick={h.handleClosePersonalDialog}>×</button>
-          <b style={{background:'#ffa900',borderRadius:'50%',display:'inline-block',width:48,lineHeight:'48px',fontSize:28}}>✓</b>
-          <h2 id="ride-thanks" style={{fontWeight:800,fontSize:27}}>Thank You!</h2>
+        <div style={{ padding: '26px 22px', textAlign: 'center', maxWidth: 400, color: '#171717', background: 'white', fontFamily: 'Arial,sans-serif', position: 'relative' }}>
+          <button style={{ position: 'absolute', right: 16, top: 8, fontSize: 23 }} aria-label="Close" onClick={h.handleClosePersonalDialog}>×</button>
+          <b style={{ background: '#ffa900', borderRadius: '50%', display: 'inline-block', width: 48, lineHeight: '48px', fontSize: 28 }}>✓</b>
+          <h2 id="ride-thanks" style={{ fontWeight: 800, fontSize: 27 }}>Thank You!</h2>
           <p>Your booking request has been received. Our team will contact you to confirm your ride.</p>
-          {rideRef && <div style={{background:'#ffecd0',padding:12,margin:'16px 0',borderRadius:12,overflowWrap:'anywhere'}}>Booking Reference
-            <strong style={{display:'block',fontSize:20,userSelect:'all'}}>{rideRef}</strong>
-            <button onClick={async()=>{try {await navigator.clipboard.writeText(rideRef);setCopied(true)} catch {window.prompt('Copy your reference',rideRef)}}}>{copied?'Copied':'Copy reference'}</button>
+          {rideRef && <div style={{ background: '#ffecd0', padding: 12, margin: '16px 0', borderRadius: 12, overflowWrap: 'anywhere' }}>Booking Reference
+            <strong style={{ display: 'block', fontSize: 20, userSelect: 'all' }}>{rideRef}</strong>
+            <button onClick={async () => { try { await navigator.clipboard.writeText(rideRef); setCopied(true) } catch { window.prompt('Copy your reference', rideRef) } }}>{copied ? 'Copied' : 'Copy reference'}</button>
           </div>}
-          <button style={{background:'#ffa800',width:'100%',borderRadius:10,padding:13,color:'black',fontWeight:700}} onClick={h.downloadTripSummary}>Download Trip Summary</button>
-          <a href="tel:+94702787787" style={{display:'block',border:'1px solid',marginTop:10,borderRadius:10,padding:12,fontWeight:700}}>Call 070 278 7787</a>
+          <button style={{ background: '#ffa800', width: '100%', borderRadius: 10, padding: 13, color: 'black', fontWeight: 700 }} onClick={h.downloadTripSummary}>Download Trip Summary</button>
+          <a href="tel:+94702787787" style={{ display: 'block', border: '1px solid', marginTop: 10, borderRadius: 10, padding: 12, fontWeight: 700 }}>Call 070 278 7787</a>
         </div>
       </Dialog>}
       <PersonalDialog open={h.openPersonalDialog && !rideMode} onClose={h.handleClosePersonalDialog} formData={h.formData} emailError={h.emailError} phoneError={h.phoneError} additionalPhoneErrors={h.additionalPhoneErrors} handleChange={h.handleChange} handleAddPhone={h.handleAddPhone} handleRemovePhone={h.handleRemovePhone} updateAdditionalPhone={h.updateAdditionalPhone} showRemark={h.showRemark} setShowRemark={h.setShowRemark} requestSent={h.requestSent} bookingRefNo={h.bookingRefNo} downloadTripSummary={h.downloadTripSummary} handleSendRequest={h.handleSendRequest} setShowCallPopup={h.setShowCallPopup} setOpenPolicyDialog={h.setOpenPolicyDialog} />
@@ -313,16 +474,16 @@ export default function HeroSection() {
       <DateTimePickerDialog open={h.openDateTimePicker} onClose={() => h.setOpenDateTimePicker(false)} pickerStep={h.pickerStep} setPickerStep={h.setPickerStep} tempDate={h.tempDate} setTempDate={h.setTempDate} tempHour={h.tempHour} setTempHour={h.setTempHour} tempMin={h.tempMin} setTempMin={h.setTempMin} tempAmPm={h.tempAmPm} setTempAmPm={h.setTempAmPm} minDateTime={h.minDateTime} handleChange={h.handleChange} CalendarComponent={CustomCalendar} />
       <DayPickerDialog open={h.openDayPicker} onClose={() => h.setOpenDayPicker(false)} tempDays={h.tempDays} setTempDays={h.setTempDays} handleChange={h.handleChange} routeDistance={h.routeDistance} acknowledgedDropHireSuggestion={h.acknowledgedDropHireSuggestion} setShowDropHireSuggestion={h.setShowDropHireSuggestion} />
       <PolicyDialog open={h.openPolicyDialog} onClose={() => h.setOpenPolicyDialog(false)} />
-      <CloseConfirmDialog 
-        open={h.showCloseConfirm} 
-        onClose={() => h.setShowCloseConfirm(false)} 
+      <CloseConfirmDialog
+        open={h.showCloseConfirm}
+        onClose={() => h.setShowCloseConfirm(false)}
         onConfirm={h.handleConfirmClose}
         title={h.requestSent ? "Wait! Close Summary?" : "Are you sure?"}
         message={h.requestSent ? "Have you downloaded your summary? You will lose this message if you leave." : "Your entered contact information will be kept, but you will leave this step."}
       />
-      <CloseConfirmDialog 
-        open={h.showBackConfirm} 
-        onClose={() => h.setShowBackConfirm(false)} 
+      <CloseConfirmDialog
+        open={h.showBackConfirm}
+        onClose={() => h.setShowBackConfirm(false)}
         onConfirm={h.handleConfirmBack}
         title="Leaving so soon?"
         message="You have entered booking details. Are you sure you want to go back? Your progress will be lost."
