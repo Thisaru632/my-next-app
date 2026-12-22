@@ -9,6 +9,19 @@ interface VehicleModel {
   maxBags: number;
 }
 
+const MODEL_STUDIO_IMAGES: Record<string, string> = {
+  'alto': '/offers/adams-peak-vehicles/alto.jpg',
+  'wagon r': '/offers/adams-peak-vehicles/wagon-r.jpg',
+  'aqua': '/offers/adams-peak-vehicles/aqua.jpg',
+  'axio': '/offers/adams-peak-vehicles/axio.jpg',
+  'mini van': '/offers/adams-peak-vehicles/mini-van.jpg',
+  'non ac van': '/offers/adams-peak-vehicles/non-ac-14-van.jpg',
+  'dual ac van': '/offers/adams-peak-vehicles/dual-ac-9-van.jpg',
+  'kdh flat roof': '/offers/adams-peak-vehicles/kdh-flatroof.jpg',
+  'kdh high roof': '/offers/adams-peak-vehicles/kdh-highroof.jpg',
+  'non ac 29 seater': '/offers/adams-peak-vehicles/non-ac-29-bus.jpg',
+};
+
 interface VehicleModelDialogProps {
   open: boolean;
   onClose: () => void;
@@ -23,62 +36,126 @@ interface VehicleModelDialogProps {
 
 export const VehicleModelDialog: React.FC<VehicleModelDialogProps> = ({ open, onClose, vehicleType, vehicleName, models, onSelect, vehiclePricesMap, vehicleDiscountsMap, showPrices }) => (
   <Dialog open={open} onClose={onClose}
-    PaperProps={{ sx: { width: '95%', maxWidth: 480, m: 2, borderRadius: '24px', background: '#ffffff', border: '1px solid rgba(13,148,136,0.15)', boxShadow: '0 24px 64px rgba(0,0,0,0.12)', overflow: 'hidden' } }}
-    BackdropProps={{ sx: { backdropFilter: 'blur(6px)', background: 'rgba(0,0,0,0.35)' } }}
+    PaperProps={{
+      sx: {
+        width: '95%',
+        maxWidth: 500,
+        m: 2,
+        borderRadius: '20px',
+        background: 'linear-gradient(155deg, #064e3b 0%, #0f172a 100%)',
+        border: '1px solid rgba(252, 211, 77, 0.38)',
+        boxShadow: '0 24px 64px rgba(0, 0, 0, 0.55)',
+        overflow: 'hidden',
+      },
+    }}
+    BackdropProps={{ sx: { backdropFilter: 'blur(8px)', background: 'rgba(2, 15, 23, 0.65)' } }}
   >
-    <Box sx={{ px: 3, pt: 3, pb: 2, background: 'linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%)', borderBottom: '1px solid rgba(13,148,136,0.12)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Box sx={{ px: 3, pt: 2.5, pb: 2, background: 'rgba(4, 29, 26, 0.55)', borderBottom: '1px solid rgba(255, 255, 255, 0.12)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <Box>
-        <Typography sx={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '1.75rem', fontWeight: 700, color: '#2D231B', letterSpacing: '-0.01em' }}>Select Model</Typography>
-        <Typography sx={{ fontSize: '0.72rem', color: '#0d9488', fontFamily: "'Montserrat', sans-serif", letterSpacing: '0.1em', textTransform: 'uppercase', mt: 0.25, fontWeight: 700 }}>{vehicleType} Collection</Typography>
+        <Typography sx={{ fontSize: '0.68rem', color: '#fcd34d', fontFamily: "'Montserrat', sans-serif", letterSpacing: '0.16em', textTransform: 'uppercase', fontWeight: 800, mb: 0.25 }}>
+          {vehicleType} Collection
+        </Typography>
+        <Typography sx={{ fontFamily: "'Montserrat', sans-serif", fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+          Select Model
+        </Typography>
       </Box>
-      <IconButton onClick={onClose} sx={{ color: '#9ca3af', background: '#f8f9fa', border: '1px solid #e9ecef', width: 36, height: 36, '&:hover': { color: '#ef4444', background: '#fff0f0', borderColor: '#fecaca' } }}>
+      <IconButton
+        onClick={onClose}
+        sx={{
+          color: '#e2e8f0',
+          background: 'rgba(255, 255, 255, 0.1)',
+          border: '1px solid rgba(255, 255, 255, 0.2)',
+          width: 34,
+          height: 34,
+          '&:hover': { color: '#ffffff', background: 'rgba(239, 68, 68, 0.28)', borderColor: 'rgba(248, 113, 113, 0.55)' },
+        }}
+      >
         <CloseIcon sx={{ fontSize: 18 }} />
       </IconButton>
     </Box>
-    <DialogContent sx={{ p: 2.5, background: '#f8f9fa' }}>
+    <DialogContent sx={{ p: 2.5, background: 'transparent' }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
         {models.map((model) => {
           const isSelected = vehicleName === model.name;
+          const studioImg = MODEL_STUDIO_IMAGES[model.name.trim().toLowerCase()];
           const VehicleIcon = () => {
-            if (vehicleType === 'Van') return <AirportShuttle sx={{ fontSize: 28 }} />;
-            if (vehicleType === 'Bus') return <DirectionsBus sx={{ fontSize: 28 }} />;
-            if (vehicleType === 'SUV') return <DirectionsCar sx={{ fontSize: 28 }} />;
-            return <DirectionsCar sx={{ fontSize: 28 }} />;
+            if (vehicleType === 'Van') return <AirportShuttle sx={{ fontSize: 26 }} />;
+            if (vehicleType === 'Bus') return <DirectionsBus sx={{ fontSize: 26 }} />;
+            if (vehicleType === 'SUV') return <DirectionsCar sx={{ fontSize: 26 }} />;
+            return <DirectionsCar sx={{ fontSize: 26 }} />;
           };
           
           return (
             <Box key={model.name} onClick={() => onSelect(model.name)}
-              sx={{ position: 'relative', p: 2, borderRadius: '16px', border: '1.5px solid', borderColor: isSelected ? '#c9a96e' : '#e9ecef', background: isSelected ? 'linear-gradient(135deg, #fffbf0 0%, #fff8e6 100%)' : '#ffffff', cursor: 'pointer', transition: 'all 0.22s ease', boxShadow: isSelected ? '0 4px 16px rgba(13,148,136,0.15)' : '0 1px 4px rgba(0,0,0,0.05)', '&:hover': { borderColor: '#0d9488', background: 'rgba(13,148,136,0.02)', transform: 'translateY(-3px)', boxShadow: '0 8px 24px rgba(13,148,136,0.12)' } }}
+              sx={{
+                position: 'relative',
+                borderRadius: '14px',
+                border: isSelected ? '2px solid #fbbf24' : '1px solid rgba(255, 255, 255, 0.55)',
+                background: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.94)',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                overflow: 'hidden',
+                boxShadow: isSelected ? '0 8px 24px rgba(251, 191, 36, 0.32)' : '0 4px 14px rgba(0, 0, 0, 0.22)',
+                '&:hover': {
+                  borderColor: '#fbbf24',
+                  background: '#ffffff',
+                  transform: 'translateY(-3px)',
+                  boxShadow: '0 10px 26px rgba(251, 191, 36, 0.28)',
+                },
+              }}
             >
-              {isSelected && <Box sx={{ position: 'absolute', top: 10, right: 10, width: 20, height: 20, borderRadius: '50%', background: '#0d9488', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CheckCircle sx={{ fontSize: 14, color: '#fff' }} /></Box>}
-              <Box sx={{ mb: 1.5, color: isSelected ? '#0d9488' : '#94a3b8' }}><VehicleIcon /></Box>
-              <Typography sx={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 700, fontSize: '0.9rem', color: isSelected ? '#0d9488' : '#1e293b', mb: 0.4 }}>{model.name}</Typography>
-              
-              {(showPrices && vehicleType !== 'SUV') && (
-                <Box sx={{ mb: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box sx={{ p: '4px 8px', borderRadius: '8px', background: 'rgba(13,148,136,0.1)', border: '1px solid rgba(13,148,136,0.2)' }}>
-                    <Typography sx={{ fontSize: '0.72rem', color: '#0d9488', fontWeight: 800, fontFamily: "'Montserrat', sans-serif" }}>
-                      {vehiclePricesMap[model.name] > 0 ? `LKR ${vehiclePricesMap[model.name].toLocaleString()}` : 'Price on Request'}
-                    </Typography>
-                  </Box>
-                  {vehicleDiscountsMap[model.name] && (
-                    <Box sx={{ p: '2px 6px', borderRadius: '4px', background: '#ef4444', border: '1px solid rgba(239,68,68,0.2)' }}>
-                      <Typography sx={{ fontSize: '0.6rem', color: '#fff', fontWeight: 900, fontFamily: "'Montserrat', sans-serif" }}>
-                        {vehicleDiscountsMap[model.name]} OFF
-                      </Typography>
-                    </Box>
-                  )}
+              {isSelected && (
+                <Box sx={{ position: 'absolute', top: 8, right: 8, zIndex: 2, width: 22, height: 22, borderRadius: '50%', background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(245, 158, 11, 0.45)' }}>
+                  <CheckCircle sx={{ fontSize: 15, color: '#020617' }} />
                 </Box>
               )}
 
-              <Typography sx={{ fontSize: '0.68rem', color: '#64748b', fontFamily: "'Montserrat', sans-serif", mb: 1 }}>{model.description}</Typography>
-
-              <Box sx={{ display: 'flex', gap: 0.75 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, px: 0.75, py: 0.25, borderRadius: '8px', background: 'rgba(13,148,136,0.06)', border: '1px solid rgba(13,148,136,0.15)' }}>
-                  <Group sx={{ fontSize: 11, color: '#0d9488' }} /><Typography sx={{ fontSize: '0.65rem', color: '#0d9488', fontWeight: 600 }}>{model.maxPersons}</Typography>
+              {studioImg ? (
+                <Box sx={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', background: '#f1f5f9', overflow: 'hidden' }}>
+                  <img
+                    src={studioImg}
+                    alt={model.name}
+                    loading="lazy"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', display: 'block' }}
+                  />
                 </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, px: 0.75, py: 0.25, borderRadius: '8px', background: 'rgba(13,148,136,0.06)', border: '1px solid rgba(13,148,136,0.15)' }}>
-                  <Work sx={{ fontSize: 11, color: '#0d9488' }} /><Typography sx={{ fontSize: '0.65rem', color: '#0d9488', fontWeight: 600 }}>{model.maxBags}</Typography>
+              ) : (
+                <Box sx={{ px: 2, pt: 2 }}>
+                  <Box sx={{ width: 38, height: 38, borderRadius: '10px', background: isSelected ? 'linear-gradient(135deg, #064e3b 0%, #0f172a 100%)' : '#ecfdf5', color: isSelected ? '#fcd34d' : '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <VehicleIcon />
+                  </Box>
+                </Box>
+              )}
+
+              <Box sx={{ p: 1.75 }}>
+                <Typography sx={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 800, fontSize: '0.92rem', color: '#0f172a', mb: 0.35 }}>{model.name}</Typography>
+                
+                {(showPrices && vehicleType !== 'SUV') && (
+                  <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                    <Box sx={{ p: '3px 8px', borderRadius: '7px', background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
+                      <Typography sx={{ fontSize: '0.72rem', color: '#047857', fontWeight: 800, fontFamily: "'Montserrat', sans-serif" }}>
+                        {vehiclePricesMap[model.name] > 0 ? `LKR ${vehiclePricesMap[model.name].toLocaleString()}` : 'Price on Request'}
+                      </Typography>
+                    </Box>
+                    {vehicleDiscountsMap[model.name] && (
+                      <Box sx={{ p: '2px 6px', borderRadius: '5px', background: 'linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)' }}>
+                        <Typography sx={{ fontSize: '0.6rem', color: '#020617', fontWeight: 900, fontFamily: "'Montserrat', sans-serif" }}>
+                          {vehicleDiscountsMap[model.name]} OFF
+                        </Typography>
+                      </Box>
+                    )}
+                  </Box>
+                )}
+
+                <Typography sx={{ fontSize: '0.7rem', color: '#475569', fontFamily: "'Montserrat', sans-serif", mb: 1 }}>{model.description}</Typography>
+
+                <Box sx={{ display: 'flex', gap: 0.75 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, px: 0.85, py: 0.3, borderRadius: '8px', background: '#f1f5f9', border: '1px solid #e2e8f0' }}>
+                    <Group sx={{ fontSize: 12, color: '#047857' }} /><Typography sx={{ fontSize: '0.68rem', color: '#0f172a', fontWeight: 700 }}>{model.maxPersons}</Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, px: 0.85, py: 0.3, borderRadius: '8px', background: '#f1f5f9', border: '1px solid #e2e8f0' }}>
+                    <Work sx={{ fontSize: 12, color: '#047857' }} /><Typography sx={{ fontSize: '0.68rem', color: '#0f172a', fontWeight: 700 }}>{model.maxBags}</Typography>
+                  </Box>
                 </Box>
               </Box>
             </Box>
