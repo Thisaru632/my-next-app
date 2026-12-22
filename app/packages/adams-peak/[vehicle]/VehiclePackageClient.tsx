@@ -243,7 +243,7 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
 
                     <h1
                         aria-label={`Sri Padaya (Adam's Peak) ${vehicle.name} Package`}
-                        className="text-5xl sm:text-6xl xl:text-7xl 2xl:text-[5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
+                        className="text-5xl sm:text-7xl xl:text-[5rem] 2xl:text-[5.5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
                     >
                         {"SRI PADAYA".split('').map((char, idx) => (
                             <span
@@ -264,7 +264,7 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                     </h1>
 
                     <p
-                        className="mt-2 text-lg sm:text-xl xl:text-2xl font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
+                        className="mt-2 text-xl sm:text-2xl xl:text-[1.75rem] font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
                         style={{ animation: 'adamsFadeUp 0.75s ease-out 0.45s both' }}
                     >
                         (Adam&apos;s Peak) — {vehicle.name} Package
@@ -279,28 +279,28 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                         className="mt-5 max-w-2xl rounded-3xl bg-gradient-to-br from-[#041d1a]/75 via-[#062c28]/65 to-[#020f17]/75 backdrop-blur-md border border-white/20 border-l-4 border-l-amber-300/80 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.5)] space-y-4"
                         style={{ animation: 'adamsFadeUp 0.8s ease-out 0.7s both' }}
                     >
-                        <p className="text-sm sm:text-base text-emerald-50/95 leading-relaxed font-normal">
+                        <p className="text-base sm:text-lg text-emerald-50/95 leading-relaxed font-normal">
                             Travel comfortably to <strong className="text-amber-200 font-semibold">Sri Padaya (Adam&apos;s Peak)</strong> in our <strong className="text-white font-semibold">{vehicle.name}</strong> ({vehicle.acType}). {vehicle.idealFor}.
                         </p>
-                        <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
+                        <p className="text-base sm:text-lg text-emerald-100/90 leading-relaxed">
                             The annual pilgrimage season starts in <strong className="text-amber-300 font-bold">December</strong> (Unduvap Poya) and ends in <strong className="text-amber-300 font-bold">May</strong> (Vesak Poya). Enjoy transparent seasonal pricing with experienced hill-country drivers and full fuel included.
                         </p>
 
                         {/* Season & Route Info Pills */}
                         <div className="pt-1 flex flex-wrap items-center gap-2">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-50 text-xs font-bold shadow-sm">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-50 text-xs sm:text-sm font-bold shadow-sm">
                                 <Calendar className="w-3.5 h-3.5 text-amber-300" />
                                 Season: <span className="text-amber-200">December – May</span>
                             </div>
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold">
                                 <MapPin className="w-3.5 h-3.5 text-amber-300" />
                                 Colombo → Sri Pada (Hatton Route)
                             </div>
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold">
                                 <Gauge className="w-3.5 h-3.5 text-amber-300" />
                                 {vehicle.kmCount} Included
                             </div>
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold">
                                 <Clock className="w-3.5 h-3.5 text-amber-300" />
                                 {vehicle.hourCount} Duration
                             </div>
@@ -311,8 +311,8 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                             <div className="rounded-xl bg-white/92 backdrop-blur-md border border-white/50 p-3 shadow-md flex items-start gap-2 transition-transform duration-300 hover:-translate-y-0.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="font-bold text-slate-900 text-xs leading-tight">With Driver &amp; Fuel Included</h3>
-                                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-tight">With Driver &amp; Fuel Included</h3>
+                                    <p className="text-xs text-slate-600 mt-1 leading-snug">
                                         Courteous, hill-country experienced driver and full fuel for 300km.
                                     </p>
                                 </div>
@@ -320,8 +320,8 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                             <div className="rounded-xl bg-white/92 backdrop-blur-md border border-white/50 p-3 shadow-md flex items-start gap-2 transition-transform duration-300 hover:-translate-y-0.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="font-bold text-slate-900 text-xs leading-tight">Flexible Nallathanniya &amp; Hatton Trips</h3>
-                                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-tight">Flexible Nallathanniya &amp; Hatton Trips</h3>
+                                    <p className="text-xs text-slate-600 mt-1 leading-snug">
                                         Colombo pickup with 43hrs waiting time for your climb and return.
                                     </p>
                                 </div>
@@ -329,8 +329,8 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                             <div className="rounded-xl bg-white/92 backdrop-blur-md border border-white/50 p-3 shadow-md flex items-start gap-2 transition-transform duration-300 hover:-translate-y-0.5">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h3 className="font-bold text-slate-900 text-xs leading-tight">24/7 Support &amp; Hotline</h3>
-                                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                                    <h3 className="font-bold text-slate-900 text-sm leading-tight">24/7 Support &amp; Hotline</h3>
+                                    <p className="text-xs text-slate-600 mt-1 leading-snug">
                                         Round-the-clock assistance — call <strong>0112 787 787 / 0702 787 787</strong>.
                                     </p>
                                 </div>
@@ -347,10 +347,10 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                                 <Car className="w-3 h-3" />
                                 {vehicle.vehicleType} Package Details
                             </div>
-                            <h2 className="text-base sm:text-lg font-extrabold text-white drop-shadow-md">
+                            <h2 className="text-lg sm:text-xl font-extrabold text-white drop-shadow-md">
                                 {vehicle.name} — Sri Padaya (Adam&apos;s Peak) Rate
                             </h2>
-                            <p className="text-[11px] text-emerald-100/90 mt-0.5 drop-shadow">
+                            <p className="text-xs sm:text-sm text-emerald-100/90 mt-0.5 drop-shadow">
                                 Review package details and submit your booking request below.
                             </p>
                         </div>
@@ -370,7 +370,7 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                                             <span className="text-[9px] font-bold uppercase tracking-widest text-amber-300 block leading-none">
                                                 {vehicle.vehicleType} Package
                                             </span>
-                                            <h3 className="text-sm font-extrabold leading-tight mt-0.5 truncate">
+                                            <h3 className="text-base font-extrabold leading-tight mt-0.5 truncate">
                                                 {vehicle.name}
                                             </h3>
                                         </div>
@@ -391,10 +391,10 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
 
                                     <div className="p-3 space-y-2.5">
                                         <div className="flex items-baseline justify-between gap-1 border-b border-slate-100 pb-2">
-                                            <span className="text-[11px] font-semibold text-slate-500">
+                                            <span className="text-xs font-semibold text-slate-500">
                                                 Driver &amp; Fuel Included
                                             </span>
-                                            <span className="text-lg font-extrabold text-emerald-700 whitespace-nowrap">
+                                            <span className="text-xl font-extrabold text-emerald-700 whitespace-nowrap">
                                                 {vehicle.price}
                                             </span>
                                         </div>
@@ -586,16 +586,16 @@ export default function VehiclePackageClient({ vehicle }: { vehicle: AdamsPeakVe
                         {/* Terms & Hotline Box (exact match with /packages/adams-peak) */}
                         <div className="rounded-xl bg-white/92 backdrop-blur-md border border-emerald-200/80 p-3 sm:p-3.5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                             <div>
-                                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900">
+                                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
                                     Need a custom pickup or group bus?
                                 </h3>
-                                <p className="text-[11px] text-slate-600 mt-0.5">
+                                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                                     Call our 24/7 booking desk for custom pickup cities, multi-vehicle groups, or T&amp;C inquiries.
                                 </p>
                             </div>
                             <a
                                 href="tel:0702787787"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md whitespace-nowrap transition-colors"
                             >
                                 <Phone className="w-3.5 h-3.5" />
                                 0702 787 787

@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Snackbar, Alert } from '@mui/material';
 import { TrendingFlat, Loop } from '@mui/icons-material';
+import { Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import AuthModal from './AuthModal';
 import RouteViewer from './RouteViewer';
@@ -23,12 +25,48 @@ import { BookingFormCard } from './BookingFormCard';
 import { TripSummaryCard } from './TripSummaryCard';
 
 const SLIDES = [
-  { src: "/hero/srilanka-hill-country.jpg", alt: "Sri Lanka Hill Country — Nine Arch Bridge" },
-  { src: "/hero/srilanka-beach.jpg", alt: "Sri Lanka Beach — Southern Coast" },
-  { src: "/hero/srilanka-mountains.jpg", alt: "Sri Lanka Mountains — Misty Highlands" },
-  { src: "/hero/srilanka-culture.jpg", alt: "Sri Lanka Culture — Kandy Perahera" },
-  { src: "/hero/srilanka-wildlife.jpg", alt: "Sri Lanka Wildlife — Yala Leopard" },
-  { src: "/hero/srilanka-city.jpg", alt: "Sri Lanka City — Colombo Skyline" },
+  {
+    id: "1",
+    src: "/service/journey-airport.jpg",
+    alt: "Airport Transfers",
+    title: "Airport Transfers",
+    passion: "Seamless",
+  },
+  {
+    id: "2",
+    src: "/service/journey-city.jpg",
+    alt: "City Tours",
+    title: "City Tours",
+    passion: "Vibrant",
+  },
+  {
+    id: "3",
+    src: "/service/journey-island.jpg",
+    alt: "Island Tours",
+    title: "Island Tours",
+    passion: "Enchanting",
+  },
+  {
+    id: "4",
+    src: "/service/journey-corporate.jpg",
+    alt: "Corporate Travel",
+    title: "Corporate Travel",
+    passion: "Professional",
+  },
+  {
+    id: "5",
+    src: "/service/journey-wedding.jpg",
+    alt: "Wedding & Events",
+    title: "Wedding & Events",
+    passion: "Magical",
+  },
+  {
+    id: "6",
+    src: "/service/journey-long-distance.jpg",
+    alt: "Long Distance",
+    title: "Long Distance",
+    passion: "Exploring",
+  },
 ];
 const INTERVAL_MS = 5500;
 
@@ -88,7 +126,7 @@ export default function HeroSection() {
 
   const next = useCallback(() => {
     setCurrent((prev) => {
-      const n = (prev + 1) % SLIDES.length;
+      const n = (prev - 1 + SLIDES.length) % SLIDES.length;
       setPrevSlide(prev);
       return n;
     });
@@ -147,8 +185,8 @@ export default function HeroSection() {
 
   return (
     <section
-      className="relative w-full overflow-hidden transition-all duration-500 ease-in-out hero-container flex flex-col"
-      style={{ minHeight: "100dvh", background: "#071d24" }}
+      className="relative w-full min-h-[100dvh] md:min-h-[125dvh] overflow-hidden transition-all duration-500 ease-in-out hero-container flex flex-col"
+      style={{ background: "#071d24" }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -173,8 +211,8 @@ export default function HeroSection() {
                 transform: isActive
                   ? "translate3d(0, 0, 0) scale(1)"
                   : isPrevious
-                    ? "translate3d(0, -3%, 0) scale(1.04)"
-                    : "translate3d(0, 4%, 0) scale(1.08)",
+                    ? "translate3d(4%, 0, 0) scale(1.04)"
+                    : "translate3d(-4%, 0, 0) scale(1.06)",
                 transition: isActive
                   ? "opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)"
                   : "opacity 1.1s ease-out, transform 1.4s ease-out",
@@ -201,7 +239,7 @@ export default function HeroSection() {
               <div
                 className="absolute inset-0"
                 style={{
-                  background: "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(15,23,28,0.42) 50%, rgba(10,18,22,0.72) 100%)",
+                  background: "linear-gradient(180deg, rgba(4,29,26,0.62) 0%, rgba(6,44,40,0.52) 50%, rgba(2,15,23,0.82) 100%)",
                 }}
               />
             </div>
@@ -209,22 +247,155 @@ export default function HeroSection() {
         })}
       </div>
 
-      {/* HERO CONTENT */}
-      <div className="relative flex-grow flex flex-col items-center justify-center px-4 pt-16 sm:pt-40 pb-20 text-center transition-opacity duration-500 overflow-x-hidden" style={{ zIndex: 10, opacity: firstImageLoaded ? 1 : 0 }}>
-        <div className="w-full max-w-4xl mx-auto">
-          {/* Headline */}
-          <div className="mb-4 sm:mb-6 px-4" style={{ animation: "fadeInUp 1s ease-out" }}>
-            <h1 className="text-white font-semibold tracking-tight mb-2" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.7rem, 6vw, 4.5rem)", lineHeight: 1.1, textShadow: "0 4px 24px rgba(0,0,0,0.6)" }}>SENU TOURS</h1>
-            <p className="text-white uppercase leading-relaxed mx-auto max-w-sm sm:max-w-lg" style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 400, letterSpacing: "0.08em", fontSize: "clamp(0.6rem, 2vw, 0.95rem)", textShadow: "0 2px 10px rgba(0,0,0,0.5)", opacity: 0.95 }}>
+      {/* HERO CONTENT — Two-Column Split Matching Sri Padaya Showcase Layout */}
+      <div
+        className="relative flex-grow flex flex-col justify-center w-full px-4 sm:px-6 lg:pl-10 xl:pl-16 lg:pr-6 pt-24 pb-16 sm:pt-28 sm:pb-20 transition-opacity duration-500 overflow-x-hidden"
+        style={{ zIndex: 10, opacity: firstImageLoaded ? 1 : 0 }}
+      >
+        <style>{`
+          @keyframes heroLetterReveal {
+            0% {
+              opacity: 0;
+              transform: translateY(26px) scale(0.92);
+              filter: blur(6px);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0) scale(1);
+              filter: blur(0);
+            }
+          }
+          @keyframes heroLetterFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+          }
+          @keyframes heroFadeUp {
+            0% {
+              opacity: 0;
+              transform: translateY(18px);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}</style>
+
+        <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          {/* Left Space: Animated "SENU TOURS" Title & Premium Glass Info Card */}
+          <div className="w-full lg:w-[44%] xl:w-[46%] flex flex-col justify-center text-left lg:pr-4">
+            <div
+              className="flex flex-wrap items-center gap-2.5 mb-4"
+              style={{ animation: "heroFadeUp 0.65s ease-out both" }}
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/45 backdrop-blur-md text-amber-200 text-xs sm:text-sm font-bold tracking-[0.2em] uppercase shadow-[0_0_24px_rgba(251,191,36,0.18)]">
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                Sri Lanka Private Tours &amp; Cabs
+              </div>
+            </div>
+
+            <h1
+              aria-label="Senu Tours"
+              className="text-5xl sm:text-7xl xl:text-[5rem] 2xl:text-[5.5rem] font-black tracking-tight leading-[1.05] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.85)] flex flex-wrap items-center"
+            >
+              {"SENU TOURS".split("").map((char, idx) => (
+                <span
+                  key={idx}
+                  className="inline-block"
+                  style={{
+                    animation: `heroLetterReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) ${idx * 0.06}s both, heroLetterFloat 4s ease-in-out ${1.2 + idx * 0.12}s infinite`,
+                    whiteSpace: char === " " ? "pre" : "normal",
+                    color: idx >= 5 ? "#fcd34d" : "#ffffff",
+                    textShadow:
+                      idx >= 5
+                        ? "0 4px 28px rgba(251, 191, 36, 0.45)"
+                        : "0 6px 28px rgba(0, 0, 0, 0.75)",
+                  }}
+                >
+                  {char === " " ? "\u00A0" : char}
+                </span>
+              ))}
+            </h1>
+
+            <p
+              className="mt-2 text-lg sm:text-xl xl:text-2xl font-bold text-emerald-100 tracking-wide drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]"
+              style={{ animation: "heroFadeUp 0.75s ease-out 0.45s both" }}
+            >
               Your Home, Your Journey, Your Hospitality Haven
             </p>
+
+            <div
+              className="mt-3 h-1 w-28 rounded-full bg-gradient-to-r from-amber-300 via-emerald-300 to-transparent"
+              style={{ animation: "heroFadeUp 0.75s ease-out 0.55s both" }}
+            />
+
+            {/* Active Category Label + Left-to-Right Sliding Category Cards */}
+            <div className="mt-7 w-full max-w-xl" style={{ animation: "heroFadeUp 0.8s ease-out 0.65s both" }}>
+              <div className="flex items-center gap-2.5 mb-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-amber-300 text-[11px] font-bold tracking-[0.16em] uppercase">
+                  {String(current + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")} &middot; {SLIDES[current].passion}
+                </span>
+                <span className="text-sm sm:text-base font-bold text-white drop-shadow">
+                  {SLIDES[current].title}
+                </span>
+              </div>
+
+              <div className="flex items-end gap-3 overflow-hidden py-1">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {Array.from({ length: 4 }, (_, offset) => {
+                    const idx = (current + offset) % SLIDES.length;
+                    const slide = SLIDES[idx];
+                    const isLead = offset === 0;
+                    return (
+                      <motion.button
+                        key={slide.id}
+                        type="button"
+                        layout
+                        onClick={() => goTo(idx)}
+                        initial={{ opacity: 0, x: -48, scale: 0.92 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: 48, scale: 0.92 }}
+                        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                        className={`group relative flex-shrink-0 rounded-2xl overflow-hidden text-left cursor-pointer border transition-shadow duration-300 ${
+                          isLead
+                            ? "w-[132px] sm:w-[152px] h-[182px] sm:h-[208px] border-amber-300/80 shadow-[0_14px_34px_rgba(0,0,0,0.55)]"
+                            : "w-[108px] sm:w-[126px] h-[150px] sm:h-[172px] border-white/25 opacity-85 hover:opacity-100 shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+                        }`}
+                      >
+                        <img
+                          src={slide.src}
+                          alt={slide.title}
+                          loading="eager"
+                          decoding="async"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                        <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                          <span className="block text-[9px] font-bold uppercase tracking-widest text-amber-300 leading-none mb-1">
+                            {slide.passion}
+                          </span>
+                          <span className="block text-xs sm:text-sm font-extrabold text-white leading-tight drop-shadow">
+                            {slide.title}
+                          </span>
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            </div>
           </div>
 
-          {/* Form and Summary */}
-          <div className="flex flex-col lg:flex-row justify-center items-start gap-6 sm:gap-4 mt-2 mb-4 w-full" style={{ animation: "fadeInUp 1s ease-out 0.3s both" }}>
-            <BookingFormCard booking={h} />
-            <div id="trip-summary-section" className="w-full lg:w-auto">
-              <TripSummaryCard booking={h} />
+          {/* Right-Side Fare Estimate Section */}
+          <div
+            className="w-full lg:w-[54%] xl:w-[50%] max-w-[780px] space-y-4"
+            style={{ animation: "heroFadeUp 0.9s ease-out 0.3s both" }}
+          >
+            <div className="flex flex-col xl:flex-row justify-center items-start gap-4 w-full">
+              <BookingFormCard booking={h} />
+              <div id="trip-summary-section" className="w-full xl:w-auto">
+                <TripSummaryCard booking={h} />
+              </div>
             </div>
           </div>
         </div>
