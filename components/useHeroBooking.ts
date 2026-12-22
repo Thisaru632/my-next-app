@@ -1,5 +1,5 @@
  "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useUser } from '@/context/UserContext';
 import { useJsApiLoader } from '@react-google-maps/api';
 import jsPDF from 'jspdf';
@@ -64,6 +64,27 @@ const sampleVehicles = {
     ]
   },
 };
+
+// No passenger details, addresses or booking identifiers enter Analytics.
+function trackBookingStep(event: 'booking_started' | 'fare_estimate' | 'price_on_request' | 'generate_lead') {
+  try {
+    if (/^\/(staff|admin)(\/|$)/i.test(location.pathname)) return;
+    if (window.parent !== window && location.pathname.startsWith('/embed/booking')) {
+      // Only the owning page records the event, keeping its acquisition session.
+      window.parent.postMessage({ type: 'senu:analytics', event }, 'https://senucabs.com');
+      return;
+    }
+    const analytics = window as Window & {
+      gtag?: (command: 'event', name: string, params: Record<string, string>) => void;
+    };
+    analytics.gtag?.('event', event, {
+      send_to: 'G-XLFGPBK4XF',
+      form_name: 'ride_request',
+    });
+  } catch {
+    // Analytics must never interrupt a booking.
+  }
+}
 
 export function useHeroBooking() {
   const { user } = useUser();
@@ -144,6 +165,15 @@ export function useHeroBooking() {
   const [openVehicleDialog, setOpenVehicleDialog] = useState(false);
   const [openTripTypeDialog, setOpenTripTypeDialog] = useState(false);
   const [openPersonalDialog, setOpenPersonalDialog] = useState(false);
+  const bookingStep = useRef<'idle' | 'started' | 'submitted'>('idle');
+  useEffect(() => {
+    if (!openPersonalDialog) {
+      if (!requestSent) bookingStep.current = 'idle';
+    } else if (!requestSent && bookingStep.current === 'idle') {
+      bookingStep.current = 'started';
+      trackBookingStep('booking_started');
+    }
+  }, [openPersonalDialog, requestSent]);
   const [showExtraPrices, setShowExtraPrices] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -348,7 +378,7 @@ export function useHeroBooking() {
         value = minDate.toISOString().slice(0, 16);
       }
     }
-    if (field === 'email') setEmailError(value && !EMAIL_REGEX.test(value) ? 'Invalid email format' : '');
+    if (field === 'email') setEmailError(value?.trim() && !EMAIL_REGEX.test(value.trim()) ? 'Invalid email format' : '');
     if (field === 'telephone') setPhoneError(value && !PHONE_REGEX.test(value) ? 'Invalid phone format (e.g. 07XXXXXXXX)' : '');
     setFormData(prev => {
       const updated = { ...prev, [field]: value };
@@ -863,6 +893,23 @@ export function useHeroBooking() {
   const nightSurcharge = calculateNightSurchargeAmount(formData.dateTime, formData.vehicleType, formData.vehicleName, distanceInKm, formData.tripType);
 
   const totalPrice = basePriceBeforeAdjustment === 0 ? 0 : Math.max(0, rawTotalPrice - discountAmount) + nightSurcharge;
+  const estimateReported = useRef({ priced: false, request: false });
+  useEffect(() => {
+    if (!routeDistance || !formData.vehicleName) {
+      estimateReported.current = { priced: false, request: false };
+      return;
+    }
+    if (routeLoading || requestSent || !formData.dateTime ||
+        (formData.tripType === 'Return' && !(Number(formData.numberOfDays) > 0))) return;
+    const priced = formData.vehicleType !== 'SUV' && Number.isFinite(totalPrice) && totalPrice > 0;
+    const key = priced ? 'priced' : 'request';
+    if (estimateReported.current[key]) return;
+    const timer = window.setTimeout(() => {
+      estimateReported.current[key] = true;
+      trackBookingStep(priced ? 'fare_estimate' : 'price_on_request');
+    }, priced ? 350 : 2200);
+    return () => window.clearTimeout(timer);
+  }, [routeDistance, formData.vehicleName, formData.vehicleType, formData.dateTime, formData.tripType, formData.numberOfDays, routeLoading, requestSent, totalPrice]);
 
   const getPriceForVehicle = useCallback((vName: string, vType: string) => {
     if (!vType) return 0;
@@ -1313,13 +1360,15 @@ export function useHeroBooking() {
   };
 
   const handleSendRequest = async () => {
-    const isEmailValid = !formData.email || EMAIL_REGEX.test(formData.email);
+    const email = formData.email?.trim() || '';
+    const isEmailValid = !email || EMAIL_REGEX.test(email);
     const isPhoneValid = !formData.telephone || PHONE_REGEX.test(formData.telephone);
     if (!isEmailValid || !isPhoneValid || additionalPhoneErrors.some(e => e !== '')) { setSnackbarMessage('Please fix the errors in the form before submitting.'); setSnackbarSeverity('error'); setSnackbarOpen(true); return; }
-    if (!formData.name || !formData.telephone || !formData.email) { setSnackbarMessage('Please fill in all required fields (Name, Telephone, Email).'); setSnackbarSeverity('warning'); setSnackbarOpen(true); return; }
+    if (!formData.name.trim() || !formData.telephone) { setSnackbarMessage('Please fill in all required fields (Name, Telephone).'); setSnackbarSeverity('warning'); setSnackbarOpen(true); return; }
     try {
       const payload = {
         ...formData,
+        email: email || undefined,
         destinations: formData.destinations.map(d => d.address).filter(addr => addr.trim() !== ''),
         matchedPackage,
         promoCode: appliedPromo?.code || '',
@@ -1336,6 +1385,11 @@ export function useHeroBooking() {
       if (response.ok) {
         const result = await response.json();
         setSubmittedBookingData({ formData: { ...formData }, totalPrice, rawTotalPrice, basePriceBeforeAdjustment, provinceAdjustmentAmount, seasonalAdjustmentAmount, appliedPromo, bookingRefNo: result.customId || result._id, nightSurcharge, matchedPackage, routeDistance, routeDuration, discount: discountAmount });
+        // A saved request is a lead. Staff confirm the hire separately.
+        if (response.status === 201 && (result.customId || result._id) && bookingStep.current !== 'submitted') {
+          bookingStep.current = 'submitted';
+          trackBookingStep('generate_lead');
+        }
         setRequestSent(true);
         sessionStorage.removeItem('promo_claimed');
         window.dispatchEvent(new CustomEvent('promo-updated'));

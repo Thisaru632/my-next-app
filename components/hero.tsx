@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Snackbar, Alert } from '@mui/material';
+import { Snackbar, Alert, Dialog } from '@mui/material';
 import { TrendingFlat, Loop } from '@mui/icons-material';
 import { Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -84,6 +84,25 @@ export default function HeroSection() {
   const [scrollParallaxY, setScrollParallaxY] = useState(0);
 
   const h = useHeroBooking();
+  const [ride, setRide] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const rideMode = ride && h.requestSent;
+  useEffect(() => { if (!rideMode) setCopied(false); }, [rideMode]);
+  useEffect(() => {
+    if (location.pathname.replace(/\/$/, '') !== '/embed/booking' || new URLSearchParams(location.search).get('view') !== 'ride') return;
+    setRide(true);
+    function shift(event: MessageEvent) {
+      if (event.source !== window.parent || event.origin !== 'https://senucabs.com' || event.data?.type !== 'ride:scroll') return;
+      const box = document.getElementById('trip-summary-section');
+      if (!box || !box.parentElement || !Number.isFinite(event.data.y)) return;
+      const max = box.parentElement.clientHeight - box.offsetHeight - 10;
+      box.style.transform = 'translateY(' + (innerWidth >= 760 ? Math.max(0, Math.min(max, event.data.y)) : 0) + 'px)';
+    }
+    window.addEventListener('message', shift);
+    return () => window.removeEventListener('message', shift);
+  }, []);
+  const rideRef = String(h.submittedBookingData?.bookingRefNo || '');
+
 
   useEffect(() => {
     setImagesLoaded(true);
@@ -142,39 +161,39 @@ export default function HeroSection() {
 
   // Prevent accidental navigation if form is dirty
   useEffect(() => {
-      if (!h.isFormDirty) {
-          lastDirtyRef.current = false;
-          return;
+    if (!h.isFormDirty) {
+      lastDirtyRef.current = false;
+      return;
+    }
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "You have unsaved changes in your booking. Are you sure you want to leave?";
+      return e.returnValue;
+    };
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (h.isFormDirty) {
+        h.setShowBackConfirm(true);
+        // Re-push current state to stay on page
+        window.history.pushState(null, "", window.location.pathname);
       }
+    };
 
-      const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-          e.preventDefault();
-          e.returnValue = "You have unsaved changes in your booking. Are you sure you want to leave?";
-          return e.returnValue;
-      };
+    window.addEventListener("beforeunload", handleBeforeUnload);
 
-      const handlePopState = (e: PopStateEvent) => {
-          if (h.isFormDirty) {
-              h.setShowBackConfirm(true);
-              // Re-push current state to stay on page
-              window.history.pushState(null, "", window.location.pathname);
-          }
-      };
+    // Push initial state to let us catch the NEXT back button press ONLY ONCE
+    if (!lastDirtyRef.current) {
+      window.history.pushState(null, "", window.location.pathname);
+      lastDirtyRef.current = true;
+    }
 
-      window.addEventListener("beforeunload", handleBeforeUnload);
-      
-      // Push initial state to let us catch the NEXT back button press ONLY ONCE
-      if (!lastDirtyRef.current) {
-          window.history.pushState(null, "", window.location.pathname);
-          lastDirtyRef.current = true;
-      }
-      
-      window.addEventListener("popstate", handlePopState);
+    window.addEventListener("popstate", handlePopState);
 
-      return () => {
-          window.removeEventListener("beforeunload", handleBeforeUnload);
-          window.removeEventListener("popstate", handlePopState);
-      };
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+    };
   }, [h.isFormDirty, h.setShowBackConfirm]);
 
   const goTo = (i: number) => {
@@ -356,11 +375,10 @@ export default function HeroSection() {
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={{ opacity: 0, x: 48, scale: 0.92 }}
                         transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                        className={`group relative flex-shrink-0 rounded-2xl overflow-hidden text-left cursor-pointer border transition-shadow duration-300 ${
-                          isLead
+                        className={`group relative flex-shrink-0 rounded-2xl overflow-hidden text-left cursor-pointer border transition-shadow duration-300 ${isLead
                             ? "w-[132px] sm:w-[152px] h-[182px] sm:h-[208px] border-amber-300/80 shadow-[0_14px_34px_rgba(0,0,0,0.55)]"
                             : "w-[108px] sm:w-[126px] h-[150px] sm:h-[172px] border-white/25 opacity-85 hover:opacity-100 shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
-                        }`}
+                          }`}
                       >
                         <img
                           src={slide.src}
@@ -418,17 +436,17 @@ export default function HeroSection() {
       </div>
 
       {/* DIALOGS */}
-      <VehicleModelDialog 
-        open={h.openVehicleDialog} 
-        onClose={() => h.setOpenVehicleDialog(false)} 
-        vehicleType={h.selectedCategory} 
-        vehicleName={h.formData.vehicleName} 
-        models={h.currentCategoryVehicles.models} 
-        onSelect={h.handleVehicleSelect} 
-        vehiclePricesMap={h.vehiclePricesMap} 
+      <VehicleModelDialog
+        open={h.openVehicleDialog}
+        onClose={() => h.setOpenVehicleDialog(false)}
+        vehicleType={h.selectedCategory}
+        vehicleName={h.formData.vehicleName}
+        models={h.currentCategoryVehicles.models}
+        onSelect={h.handleVehicleSelect}
+        vehiclePricesMap={h.vehiclePricesMap}
         vehicleDiscountsMap={h.vehicleDiscountsMap}
-        showPrices={h.selectedCategory !== 'SUV' && (h.formData.tripType === 'Drop' 
-          ? !!(h.formData.pickupLocation && h.formData.dropoffLocation) 
+        showPrices={h.selectedCategory !== 'SUV' && (h.formData.tripType === 'Drop'
+          ? !!(h.formData.pickupLocation && h.formData.dropoffLocation)
           : !!(h.formData.pickupLocation && h.formData.destinations[0]?.address.trim())
         ) && (h.routeDistance !== null && h.routeDistance > 0)}
       />
@@ -436,22 +454,36 @@ export default function HeroSection() {
       <PromoDialog open={h.openPromoDialog} onClose={() => h.setOpenPromoDialog(false)} hasPromoOption={h.hasPromoOption} setHasPromoOption={h.setHasPromoOption} promoCodeInput={h.promoCodeInput} setPromoCodeInput={h.setPromoCodeInput} isPromoLoading={h.isPromoLoading} onSubmit={h.handlePromoSubmit} />
       <ProvinceBlockDialog open={h.showProvinceBlockDialog} onClose={() => h.setShowProvinceBlockDialog(false)} onCall={() => h.setShowCallPopup(true)} provinceName={h.blockedProvinceName} />
       <DropHireSuggestionDialog open={h.showDropHireSuggestion} onClose={() => h.setShowDropHireSuggestion(false)} onReconsider={() => { h.setShowDropHireSuggestion(false); h.setOpenTripTypeDialog(true); }} onConfirm={() => { h.setAcknowledgedDropHireSuggestion(true); h.setShowDropHireSuggestion(false); h.setOpenPersonalDialog(true); }} />
-      <PersonalDialog open={h.openPersonalDialog} onClose={h.handleClosePersonalDialog} formData={h.formData} emailError={h.emailError} phoneError={h.phoneError} additionalPhoneErrors={h.additionalPhoneErrors} handleChange={h.handleChange} handleAddPhone={h.handleAddPhone} handleRemovePhone={h.handleRemovePhone} updateAdditionalPhone={h.updateAdditionalPhone} showRemark={h.showRemark} setShowRemark={h.setShowRemark} requestSent={h.requestSent} bookingRefNo={h.bookingRefNo} downloadTripSummary={h.downloadTripSummary} handleSendRequest={h.handleSendRequest} setShowCallPopup={h.setShowCallPopup} setOpenPolicyDialog={h.setOpenPolicyDialog} />
+      {rideMode && <Dialog open={h.openPersonalDialog} onClose={h.handleClosePersonalDialog} aria-labelledby="ride-thanks">
+        <div style={{ padding: '26px 22px', textAlign: 'center', maxWidth: 400, color: '#171717', background: 'white', fontFamily: 'Arial,sans-serif', position: 'relative' }}>
+          <button style={{ position: 'absolute', right: 16, top: 8, fontSize: 23 }} aria-label="Close" onClick={h.handleClosePersonalDialog}>×</button>
+          <b style={{ background: '#ffa900', borderRadius: '50%', display: 'inline-block', width: 48, lineHeight: '48px', fontSize: 28 }}>✓</b>
+          <h2 id="ride-thanks" style={{ fontWeight: 800, fontSize: 27 }}>Thank You!</h2>
+          <p>Your booking request has been received. Our team will contact you to confirm your ride.</p>
+          {rideRef && <div style={{ background: '#ffecd0', padding: 12, margin: '16px 0', borderRadius: 12, overflowWrap: 'anywhere' }}>Booking Reference
+            <strong style={{ display: 'block', fontSize: 20, userSelect: 'all' }}>{rideRef}</strong>
+            <button onClick={async () => { try { await navigator.clipboard.writeText(rideRef); setCopied(true) } catch { window.prompt('Copy your reference', rideRef) } }}>{copied ? 'Copied' : 'Copy reference'}</button>
+          </div>}
+          <button style={{ background: '#ffa800', width: '100%', borderRadius: 10, padding: 13, color: 'black', fontWeight: 700 }} onClick={h.downloadTripSummary}>Download Trip Summary</button>
+          <a href="tel:+94702787787" style={{ display: 'block', border: '1px solid', marginTop: 10, borderRadius: 10, padding: 12, fontWeight: 700 }}>Call 070 278 7787</a>
+        </div>
+      </Dialog>}
+      <PersonalDialog open={h.openPersonalDialog && !rideMode} onClose={h.handleClosePersonalDialog} formData={h.formData} emailError={h.emailError} phoneError={h.phoneError} additionalPhoneErrors={h.additionalPhoneErrors} handleChange={h.handleChange} handleAddPhone={h.handleAddPhone} handleRemovePhone={h.handleRemovePhone} updateAdditionalPhone={h.updateAdditionalPhone} showRemark={h.showRemark} setShowRemark={h.setShowRemark} requestSent={h.requestSent} bookingRefNo={h.bookingRefNo} downloadTripSummary={h.downloadTripSummary} handleSendRequest={h.handleSendRequest} setShowCallPopup={h.setShowCallPopup} setOpenPolicyDialog={h.setOpenPolicyDialog} />
       <CallPopupDialog open={h.showCallPopup} onClose={() => h.setShowCallPopup(false)} onCopySuccess={() => { }} />
       <VehiclePhotosDialog open={h.openPhotosDialog} onClose={() => h.setOpenPhotosDialog(false)} photosVehicle={h.photosVehicle} getVehicleFolderName={h.getVehicleFolderName} />
       <DateTimePickerDialog open={h.openDateTimePicker} onClose={() => h.setOpenDateTimePicker(false)} pickerStep={h.pickerStep} setPickerStep={h.setPickerStep} tempDate={h.tempDate} setTempDate={h.setTempDate} tempHour={h.tempHour} setTempHour={h.setTempHour} tempMin={h.tempMin} setTempMin={h.setTempMin} tempAmPm={h.tempAmPm} setTempAmPm={h.setTempAmPm} minDateTime={h.minDateTime} handleChange={h.handleChange} CalendarComponent={CustomCalendar} />
       <DayPickerDialog open={h.openDayPicker} onClose={() => h.setOpenDayPicker(false)} tempDays={h.tempDays} setTempDays={h.setTempDays} handleChange={h.handleChange} routeDistance={h.routeDistance} acknowledgedDropHireSuggestion={h.acknowledgedDropHireSuggestion} setShowDropHireSuggestion={h.setShowDropHireSuggestion} />
       <PolicyDialog open={h.openPolicyDialog} onClose={() => h.setOpenPolicyDialog(false)} />
-      <CloseConfirmDialog 
-        open={h.showCloseConfirm} 
-        onClose={() => h.setShowCloseConfirm(false)} 
+      <CloseConfirmDialog
+        open={h.showCloseConfirm}
+        onClose={() => h.setShowCloseConfirm(false)}
         onConfirm={h.handleConfirmClose}
         title={h.requestSent ? "Wait! Close Summary?" : "Are you sure?"}
         message={h.requestSent ? "Have you downloaded your summary? You will lose this message if you leave." : "Your entered contact information will be kept, but you will leave this step."}
       />
-      <CloseConfirmDialog 
-        open={h.showBackConfirm} 
-        onClose={() => h.setShowBackConfirm(false)} 
+      <CloseConfirmDialog
+        open={h.showBackConfirm}
+        onClose={() => h.setShowBackConfirm(false)}
         onConfirm={h.handleConfirmBack}
         title="Leaving so soon?"
         message="You have entered booking details. Are you sure you want to go back? Your progress will be lost."

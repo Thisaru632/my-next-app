@@ -347,7 +347,8 @@ export const PersonalDialog: React.FC<PersonalDialogProps> = ({
               <Email style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#0d9488', zIndex: 1, fontSize: '1.2rem' }} />
               <input
                 type="email"
-                placeholder="Email Address"
+                placeholder="Email Address (optional)"
+                aria-label="Email Address (optional)"
                 value={formData.email}
                 onChange={(e) => handleChange('email', e.target.value)}
                 style={{

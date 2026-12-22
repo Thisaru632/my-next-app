@@ -39,7 +39,42 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
 
-            gtag('config', 'G-GZ4C7X9CW9');
+            (function(){
+              var tag='G-XLFGPBK4XF';
+              var embedded=window.parent!==window && location.pathname.indexOf('/embed/booking')===0;
+              var configured=false;
+              function staff(){return /^[/](staff|admin)([/]|$)/i.test(location.pathname);}
+              function sync(){
+                window['ga-disable-'+tag]=staff() || embedded;
+                if (!configured && !staff() && !embedded) {
+                  configured=true;
+                  gtag('config',tag);
+                }
+              }
+              gtag('set','linker',{domains:['senucabs.com','senutours.lk'],accept_incoming:true});
+              gtag('config', 'G-GZ4C7X9CW9');
+              sync();
+              window.addEventListener('popstate',sync);
+              window.addEventListener('pageshow',sync);
+              if (window.navigation && window.navigation.addEventListener) window.navigation.addEventListener('currententrychange',sync);
+              else new MutationObserver(sync).observe(document.documentElement,{childList:true,subtree:true});
+              function send(name){
+                if (staff()) return;
+                if (embedded) {
+                  window.parent.postMessage({type:'senu:analytics',event:name},'https://senucabs.com');
+                  return;
+                }
+                gtag('event',name,{send_to:tag,source_site:'senutours',transport_type:'beacon'});
+              }
+              document.addEventListener('click',function(e){
+    if (!e.isTrusted || !(e.target instanceof Element)) return;
+    const a=e.target.closest('a[href]');
+    if (!a) return;
+    const name=a.protocol==='tel:'?'phone_click':
+      (a.protocol==='whatsapp:' || /^(?:wa[.]me|(?:www[.]|api[.]|web[.])?whatsapp[.]com)$/i.test(a.hostname))?'whatsapp_click':'';
+    if (name) send(name);
+  },true);
+            })();
           `}
         </Script>
         <Script id="facebook-pixel" strategy="afterInteractive">
