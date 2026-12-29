@@ -315,6 +315,17 @@ export function StaffPollProvider({
                     });
                 } catch (_) {}
             }
+
+            if (
+                payload.event === 'booking.created' ||
+                payload.event === 'booking.updated' ||
+                payload.event === 'contact.created' ||
+                payload.event === 'contact.updated'
+            ) {
+                try {
+                    window.dispatchEvent(new CustomEvent('senu-leads-changed', { detail: payload }));
+                } catch (_) {}
+            }
         };
 
         if ('serviceWorker' in navigator) {
