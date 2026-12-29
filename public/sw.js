@@ -1,5 +1,4 @@
-/* eslint-disable no-restricted-globals */
-// Senu Cabs & Tours — Staff Portal Web Push Service Worker
+/* Senu Cabs & Tours - Staff Real-Time Web Push Service Worker */
 
 self.addEventListener('install', () => {
     self.skipWaiting();
@@ -14,57 +13,65 @@ self.addEventListener('push', (event) => {
     try {
         payload = event.data ? event.data.json() : {};
     } catch (_) {
-        payload = {
-            notification: {
-                title: 'New Booking Lead!',
-                body: event.data ? event.data.text() : 'A new booking lead has arrived.',
-                url: '/staff/leads',
-            },
-        };
+        payload = { event: 'unknown' };
     }
 
-    event.waitUntil(
-        (async () => {
-            const windowClients = await self.clients.matchAll({
-                type: 'window',
-                includeUncontrolled: true,
-            });
+    const work = (async () => {
+        // 1. Forward immediately to all open staff portal tabs (including minimized tabs)
+        const windowClients = await self.clients.matchAll({
+            type: 'window',
+            includeUncontrolled: true,
+        });
 
-            let hasVisibleStaffTab = false;
-            for (const client of windowClients) {
-                try {
-                    client.postMessage({
-                        type: 'SENU_PUSH_EVENT',
-                        payload,
-                    });
-                    if (client.visibilityState === 'visible' && client.url.includes('/staff')) {
-                        hasVisibleStaffTab = true;
-                    }
-                } catch (_) {}
-            }
-
-            // Show OS/browser desktop notification when no staff tab is currently visible
-            // (When a staff tab IS visible, BookingNotification.tsx shows the in-app banner + Mixkit sound)
-            if (payload.notification && !hasVisibleStaffTab) {
-                const { title, body, url, tag } = payload.notification;
-                await self.registration.showNotification(title || 'New Booking Lead!', {
-                    body: body || 'A new booking lead has arrived.',
-                    icon: '/favicon.ico',
-                    badge: '/favicon.ico',
-                    tag: tag || 'senu-staff-notification',
-                    renotify: true,
-                    requireInteraction: payload.eventName === 'booking.created',
-                    data: { url: url || '/staff/leads' },
+        for (const client of windowClients) {
+            try {
+                client.postMessage({
+                    type: 'SENU_STAFF_PUSH',
+                    payload,
                 });
-            }
-        })()
-    );
+            } catch (_) {}
+        }
+
+        // 2. If all unpicked leads have been picked, close any lingering desktop lead notification
+        if (
+            payload.event === 'booking.updated' &&
+            payload.counts &&
+            typeof payload.counts.unpickedLeadsCount === 'number' &&
+            payload.counts.unpickedLeadsCount === 0
+        ) {
+            try {
+                const existing = await self.registration.getNotifications({ tag: 'senu-new-lead' });
+                existing.forEach((n) => n.close());
+            } catch (_) {}
+            return;
+        }
+
+        // 3. Show native desktop notification when a new booking lead arrives
+        if (payload.event === 'booking.created') {
+            const booking = payload.booking || {};
+            const customerName = booking.name || 'A customer';
+            const vehicle = booking.vehicleName ? ` (${booking.vehicleName})` : '';
+            const title = 'New Booking Lead!';
+            const body = `${customerName}${vehicle} has just requested a booking.`;
+
+            await self.registration.showNotification(title, {
+                body,
+                icon: '/favicon.ico',
+                badge: '/favicon.ico',
+                tag: 'senu-new-lead',
+                renotify: true,
+                requireInteraction: true,
+                data: { url: '/staff/leads' },
+            });
+        }
+    })();
+
+    event.waitUntil(work);
 });
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const targetPath = (event.notification.data && event.notification.data.url) || '/staff/leads';
-    const targetUrl = new URL(targetPath, self.location.origin).href;
+    const targetUrl = (event.notification.data && event.notification.data.url) || '/staff/leads';
 
     event.waitUntil(
         (async () => {
@@ -76,8 +83,10 @@ self.addEventListener('notificationclick', (event) => {
             for (const client of windowClients) {
                 if (client.url.includes('/staff') && 'focus' in client) {
                     await client.focus();
-                    if ('navigate' in client) {
-                        await client.navigate(targetUrl).catch(() => {});
+                    if ('navigate' in client && !client.url.includes('/staff/leads')) {
+                        try {
+                            await client.navigate(targetUrl);
+                        } catch (_) {}
                     }
                     return;
                 }

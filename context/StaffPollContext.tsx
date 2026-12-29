@@ -54,13 +54,14 @@ export function useStaffPoll() {
 }
 
 const BROADCAST_CHANNEL_NAME = 'senu-staff-realtime-sync';
+const PUSH_SUBSCRIBED_KEY = 'senu_webpush_endpoint';
 
-function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
     const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
     const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(new ArrayBuffer(rawData.length));
-    for (let i = 0; i < rawData.length; i++) {
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
         outputArray[i] = rawData.charCodeAt(i);
     }
     return outputArray;
@@ -109,7 +110,7 @@ export function StaffPollProvider({
 
     /**
      * Hydrates authoritative state from MongoDB (used ONLY on initial mount,
-     * reconnect after offline, or explicit manual refreshNow).
+     * after reconnect recovery, or explicit manual refreshNow).
      */
     const hydrateSnapshot = useCallback(async () => {
         if (!enabled || inFlightRef.current) return;
@@ -131,6 +132,16 @@ export function StaffPollProvider({
                 if (Array.isArray(data.latestBookings)) {
                     setLatestBookings(data.latestBookings);
                 }
+                try {
+                    broadcastRef.current?.postMessage({
+                        type: 'counts',
+                        counts: {
+                            notifications: data.notifications,
+                            pendingRegCount: data.pendingRegCount,
+                            unpickedLeadsCount: data.unpickedLeadsCount,
+                        },
+                    });
+                } catch (_) {}
             }
         } catch (err) {
             if (err instanceof TypeError && err.message === 'Failed to fetch') return;
@@ -168,6 +179,8 @@ export function StaffPollProvider({
                 setNotificationCount(msg.count);
             } else if (msg.type === 'counts' && msg.counts) {
                 applyCounts(msg.counts);
+            } else if (msg.type === 'new_booking' && msg.booking) {
+                prependBooking(msg.booking);
             }
         };
 
@@ -175,9 +188,9 @@ export function StaffPollProvider({
             bc.close();
             broadcastRef.current = null;
         };
-    }, [enabled, applyCounts]);
+    }, [enabled, applyCounts, prependBooking]);
 
-    // Main lifecycle: 1) Initial hydration from MongoDB, 2) Browser Web Push via Service Worker (zero polling, zero Ably)
+    // Main lifecycle: 1) Initial hydration from MongoDB, 2) Browser Web Push via Service Worker (zero polling)
     useEffect(() => {
         if (!enabled || typeof window === 'undefined') {
             setRealtimeStatus('idle');
@@ -189,15 +202,91 @@ export function StaffPollProvider({
         // 1. Initial hydration from MongoDB (once on mount)
         hydrateSnapshot();
 
-        // 2. Listen for push events forwarded by /sw.js
-        const handleServiceWorkerMessage = (event: MessageEvent) => {
+        // 2. Register Service Worker & subscribe to Browser Web Push
+        const setupWebPush = async () => {
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+                if (isMounted) setRealtimeStatus('disconnected');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('staffToken');
+                if (!token) return;
+
+                if (isMounted) setRealtimeStatus('connecting');
+
+                const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                await navigator.serviceWorker.ready;
+
+                // Request permission if not yet decided
+                let permission = typeof Notification !== 'undefined' ? Notification.permission : 'denied';
+                if (permission === 'default') {
+                    try {
+                        permission = await Notification.requestPermission();
+                    } catch (_) {}
+                }
+
+                if (permission !== 'granted') {
+                    if (isMounted) setRealtimeStatus('disconnected');
+                    return;
+                }
+
+                let subscription = await registration.pushManager.getSubscription();
+
+                if (!subscription) {
+                    const keyRes = await fetch(`${API_ENDPOINTS.AUTH}/push-public-key`, {
+                        method: 'GET',
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    if (!keyRes.ok) {
+                        if (isMounted) setRealtimeStatus('failed');
+                        return;
+                    }
+                    const { publicKey } = await keyRes.json();
+                    if (!publicKey) {
+                        if (isMounted) setRealtimeStatus('failed');
+                        return;
+                    }
+
+                    subscription = await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+                    });
+                }
+
+                const endpoint = subscription.endpoint;
+                const alreadySaved = sessionStorage.getItem(PUSH_SUBSCRIBED_KEY);
+                if (alreadySaved !== endpoint) {
+                    const subRes = await fetch(`${API_ENDPOINTS.AUTH}/push-subscribe`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ subscription: subscription.toJSON() }),
+                    });
+                    if (subRes.ok) {
+                        sessionStorage.setItem(PUSH_SUBSCRIBED_KEY, endpoint);
+                    }
+                }
+
+                if (isMounted) setRealtimeStatus('connected');
+            } catch (err) {
+                console.warn('[WebPush] Subscription setup skipped:', err);
+                if (isMounted) setRealtimeStatus('disconnected');
+            }
+        };
+
+        setupWebPush();
+
+        // 3. Receive real-time push events forwarded by /sw.js
+        const handleSwMessage = (event: MessageEvent) => {
             if (!isMounted) return;
             const data = event.data;
-            if (!data || data.type !== 'SENU_PUSH_EVENT' || !data.payload) return;
+            if (!data || data.type !== 'SENU_STAFF_PUSH' || !data.payload) return;
 
             const payload = data.payload;
             const eventId = payload.eventId;
-
             if (eventId) {
                 if (seenEventIdsRef.current.has(eventId)) return;
                 seenEventIdsRef.current.add(eventId);
@@ -217,106 +306,41 @@ export function StaffPollProvider({
                 } catch (_) {}
             }
 
-            // Only booking.created pushes to latestBookings (triggers BookingNotification banner + sound)
-            if (payload.eventName === 'booking.created' && payload.booking) {
+            if (payload.event === 'booking.created' && payload.booking) {
                 prependBooking(payload.booking);
+                try {
+                    broadcastRef.current?.postMessage({
+                        type: 'new_booking',
+                        booking: payload.booking,
+                    });
+                } catch (_) {}
             }
         };
 
-        const hasServiceWorker = 'serviceWorker' in navigator;
-        if (hasServiceWorker) {
-            navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', handleSwMessage);
         }
 
-        // 3. Register Service Worker and subscribe to Browser Web Push
-        const setupWebPush = async () => {
-            if (!hasServiceWorker || !('PushManager' in window) || !('Notification' in window)) {
-                if (isMounted) setRealtimeStatus('disconnected');
-                return;
-            }
-
-            const token = localStorage.getItem('staffToken');
-            if (!token) {
-                if (isMounted) setRealtimeStatus('failed');
-                return;
-            }
-
-            if (isMounted) setRealtimeStatus('connecting');
-
-            try {
-                const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-                await navigator.serviceWorker.ready;
-
-                let permission = Notification.permission;
-                if (permission === 'default') {
-                    permission = await Notification.requestPermission();
-                }
-
-                if (permission !== 'granted') {
-                    if (isMounted) setRealtimeStatus('disconnected');
-                    return;
-                }
-
-                // Fetch VAPID public key from backend
-                const keyRes = await fetch(`${API_ENDPOINTS.AUTH}/push-public-key`, {
-                    method: 'GET',
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-
-                if (!keyRes.ok) {
-                    if (isMounted) setRealtimeStatus('failed');
-                    return;
-                }
-
-                const { publicKey } = await keyRes.json();
-                if (!publicKey) {
-                    if (isMounted) setRealtimeStatus('failed');
-                    return;
-                }
-
-                let subscription = await registration.pushManager.getSubscription();
-                if (!subscription) {
-                    subscription = await registration.pushManager.subscribe({
-                        userVisibleOnly: true,
-                        applicationServerKey: urlBase64ToUint8Array(publicKey),
-                    });
-                }
-
-                // Register/refresh subscription on backend (upsert by endpoint)
-                const subRes = await fetch(`${API_ENDPOINTS.AUTH}/push-subscribe`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${token}`,
-                    },
-                    body: JSON.stringify({ subscription: subscription.toJSON() }),
-                });
-
-                if (isMounted) {
-                    setRealtimeStatus(subRes.ok ? 'connected' : 'failed');
-                }
-            } catch (err: any) {
-                console.warn('[WebPush] Subscription setup failed:', err?.message || err);
-                if (isMounted) setRealtimeStatus('failed');
-            }
-        };
-
-        setupWebPush();
-
-        // Reconcile once when browser regains internet connectivity
-        const handleOnline = () => {
-            if (!isMounted) return;
+        // 4. Local refresh event (e.g., immediately after a staff member picks a lead)
+        const handleLocalRefresh = () => {
             hydrateSnapshot();
         };
 
+        // 5. Reconcile once when browser regains internet connectivity
+        const handleOnline = () => {
+            hydrateSnapshot();
+        };
+
+        window.addEventListener('senu-staff-refresh-counts', handleLocalRefresh);
         window.addEventListener('online', handleOnline);
 
         return () => {
             isMounted = false;
-            window.removeEventListener('online', handleOnline);
-            if (hasServiceWorker) {
-                navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage);
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.removeEventListener('message', handleSwMessage);
             }
+            window.removeEventListener('senu-staff-refresh-counts', handleLocalRefresh);
+            window.removeEventListener('online', handleOnline);
         };
     }, [enabled, hydrateSnapshot, applyCounts, prependBooking]);
 

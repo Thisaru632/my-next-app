@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Snackbar, Alert, Button, Typography, Box } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { BookOnline as BookIcon } from '@mui/icons-material';
 import { useStaffPoll } from '@/context/StaffPollContext';
 
-const NOTIFICATION_SOUND_URL = 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
-const SOUND_CLAIM_STORAGE_KEY = 'senu_last_booking_sound_id';
+const NOTIFICATION_SOUND_URL = '/mp3/WhatsApp%20Ptt%202026-12-29%20at%2010.15.39%20AM.ogg';
+const ALARM_OWNER_KEY = 'senu_lead_alarm_owner';
+const ALARM_HEARTBEAT_MS = 3000;
+const ALARM_STALE_MS = 7000;
 const BOOKING_ALERT_CHANNEL = 'senu-staff-booking-alert';
 
 export default function BookingNotification() {
@@ -15,25 +17,123 @@ export default function BookingNotification() {
     const [newBooking, setNewBooking] = useState<any>(null);
     const knownBookingIds = useRef<Set<string>>(new Set());
     const isFirstLoad = useRef(true);
-    const hasInteractedRef = useRef(false);
     const tabIdRef = useRef<string>(`tab-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     const alertChannelRef = useRef<BroadcastChannel | null>(null);
     const router = useRouter();
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    const { latestBookings } = useStaffPoll();
+    const unpickedCountRef = useRef<number>(0);
+    const isOwnerRef = useRef<boolean>(false);
+    const heartbeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const { latestBookings, unpickedLeadsCount } = useStaffPoll();
 
+    unpickedCountRef.current = unpickedLeadsCount;
+
+    const releaseAlarmOwnership = useCallback(() => {
+        if (heartbeatTimerRef.current) {
+            clearInterval(heartbeatTimerRef.current);
+            heartbeatTimerRef.current = null;
+        }
+        if (isOwnerRef.current) {
+            isOwnerRef.current = false;
+            try {
+                const raw = localStorage.getItem(ALARM_OWNER_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed?.tabId === tabIdRef.current) {
+                        localStorage.removeItem(ALARM_OWNER_KEY);
+                    }
+                }
+            } catch (_) {}
+        }
+    }, []);
+
+    const stopAlarm = useCallback(() => {
+        const audio = audioRef.current;
+        if (audio) {
+            try {
+                audio.pause();
+                audio.currentTime = 0;
+            } catch (_) {}
+        }
+        releaseAlarmOwnership();
+    }, [releaseAlarmOwnership]);
+
+    const tryClaimAndPlayAlarm = useCallback(() => {
+        if (unpickedCountRef.current <= 0) {
+            stopAlarm();
+            return;
+        }
+
+        const audio = audioRef.current;
+        if (!audio) return;
+
+        // Cross-tab leader election: ensure only ONE open tab plays the looping alert
+        const now = Date.now();
+        let canLead = true;
+        try {
+            const raw = localStorage.getItem(ALARM_OWNER_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (
+                    parsed?.tabId &&
+                    parsed.tabId !== tabIdRef.current &&
+                    typeof parsed.ts === 'number' &&
+                    now - parsed.ts < ALARM_STALE_MS
+                ) {
+                    canLead = false;
+                }
+            }
+            if (canLead) {
+                localStorage.setItem(
+                    ALARM_OWNER_KEY,
+                    JSON.stringify({ tabId: tabIdRef.current, ts: now })
+                );
+                isOwnerRef.current = true;
+            }
+        } catch (_) {}
+
+        if (!canLead) return;
+
+        audio.loop = true;
+        if (audio.paused) {
+            audio.play().catch((e) => {
+                if (e?.name !== 'NotAllowedError') {
+                    console.error('Audio play failed:', e);
+                }
+            });
+        }
+
+        if (!heartbeatTimerRef.current) {
+            heartbeatTimerRef.current = setInterval(() => {
+                if (unpickedCountRef.current <= 0) {
+                    stopAlarm();
+                    return;
+                }
+                try {
+                    localStorage.setItem(
+                        ALARM_OWNER_KEY,
+                        JSON.stringify({ tabId: tabIdRef.current, ts: Date.now() })
+                    );
+                } catch (_) {}
+            }, ALARM_HEARTBEAT_MS);
+        }
+    }, [stopAlarm]);
+
+    // Initialize audio element, unlock autoplay on first user interaction, and clean up on unmount
     useEffect(() => {
+        const audio = new Audio(NOTIFICATION_SOUND_URL);
+        audio.loop = true;
+        audio.preload = 'auto';
+        audioRef.current = audio;
+
         const handleInteraction = () => {
-            hasInteractedRef.current = true;
-            window.removeEventListener('click', handleInteraction);
-            window.removeEventListener('keydown', handleInteraction);
+            if (unpickedCountRef.current > 0) {
+                tryClaimAndPlayAlarm();
+            }
         };
 
         window.addEventListener('click', handleInteraction);
         window.addEventListener('keydown', handleInteraction);
-
-        // Initialize audio
-        audioRef.current = new Audio(NOTIFICATION_SOUND_URL);
 
         if (typeof BroadcastChannel !== 'undefined') {
             const bc = new BroadcastChannel(BOOKING_ALERT_CHANNEL);
@@ -46,14 +146,32 @@ export default function BookingNotification() {
             };
         }
 
+        const handleBeforeUnload = () => {
+            releaseAlarmOwnership();
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
         return () => {
             window.removeEventListener('click', handleInteraction);
             window.removeEventListener('keydown', handleInteraction);
+            window.removeEventListener('beforeunload', handleBeforeUnload);
             alertChannelRef.current?.close();
             alertChannelRef.current = null;
+            stopAlarm();
+            audioRef.current = null;
         };
-    }, []);
+    }, [tryClaimAndPlayAlarm, stopAlarm, releaseAlarmOwnership]);
 
+    // Loop custom sound whenever there is at least 1 unpicked lead; stop immediately when all leads are picked
+    useEffect(() => {
+        if (unpickedLeadsCount > 0) {
+            tryClaimAndPlayAlarm();
+        } else {
+            stopAlarm();
+        }
+    }, [unpickedLeadsCount, tryClaimAndPlayAlarm, stopAlarm]);
+
+    // Show "New Booking Lead!" banner when a brand-new booking arrives
     useEffect(() => {
         if (!latestBookings || latestBookings.length === 0) return;
 
@@ -68,34 +186,23 @@ export default function BookingNotification() {
             const latest = freshBookings[0];
             freshBookings.forEach((b) => knownBookingIds.current.add(b._id));
 
-            // Cross-tab deduplication: only one tab plays sound & claims this booking alert
-            let shouldPlaySound = true;
             try {
-                const lastClaimed = localStorage.getItem(SOUND_CLAIM_STORAGE_KEY);
-                if (lastClaimed === latest._id) {
-                    shouldPlaySound = false;
-                } else {
-                    localStorage.setItem(SOUND_CLAIM_STORAGE_KEY, latest._id);
-                    alertChannelRef.current?.postMessage({
-                        type: 'booking_notified',
-                        bookingId: latest._id,
-                        sender: tabIdRef.current,
-                    });
-                }
+                alertChannelRef.current?.postMessage({
+                    type: 'booking_notified',
+                    bookingId: latest._id,
+                    sender: tabIdRef.current,
+                });
             } catch (_) {}
 
             setNewBooking(latest);
             setOpen(true);
 
-            if (shouldPlaySound && audioRef.current && hasInteractedRef.current) {
-                audioRef.current.play().catch(e => {
-                    if (e.name !== 'NotAllowedError') {
-                        console.error("Audio play failed:", e);
-                    }
-                });
+            // Also ensure alarm starts immediately on new lead arrival
+            if (unpickedCountRef.current > 0) {
+                tryClaimAndPlayAlarm();
             }
         }
-    }, [latestBookings]);
+    }, [latestBookings, tryClaimAndPlayAlarm]);
 
     const handleClose = () => {
         setOpen(false);

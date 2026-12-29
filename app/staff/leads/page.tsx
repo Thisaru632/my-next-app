@@ -519,6 +519,10 @@ const LeadInfoPage: React.FC = () => {
         setLeads(prevLeads => prevLeads.map(l =>
           l.id === lead.id ? { ...l, employeeName: currentUser.fullName || currentUser.username } : l
         ));
+        // Immediately refresh unpicked lead counts & stop looping alert sound
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('senu-staff-refresh-counts'));
+        }
       } else {
         const data = await response.json();
         alert(data.message || 'Failed to pick lead');
