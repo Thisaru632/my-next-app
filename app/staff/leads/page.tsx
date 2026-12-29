@@ -338,14 +338,16 @@ const LeadInfoPage: React.FC = () => {
       }
     }
 
-    async function fetchLeads() {
+    async function fetchLeads(shouldMarkRead = true) {
       try {
         const [bookingsRes, contactsRes] = await Promise.all([
           fetch(API_ENDPOINTS.BOOKINGS),
           fetch(API_ENDPOINTS.CONTACTS)
         ]);
 
-        markAllRead(); // Call this immediately on page load
+        if (shouldMarkRead) {
+          markAllRead(); // Call this immediately on page load
+        }
 
         let allLeads: Lead[] = [];
 
@@ -444,7 +446,16 @@ const LeadInfoPage: React.FC = () => {
       }
     };
 
-    fetchLeads();
+    fetchLeads(true);
+
+    const handleLeadsChanged = () => {
+      fetchLeads(false);
+    };
+    window.addEventListener('senu-leads-changed', handleLeadsChanged);
+
+    return () => {
+      window.removeEventListener('senu-leads-changed', handleLeadsChanged);
+    };
   }, []);
 
   // Handle lead action
