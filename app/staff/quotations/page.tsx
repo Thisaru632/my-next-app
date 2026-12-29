@@ -62,6 +62,7 @@ interface QuotationRecord {
     vehicle: string;
     extraKm: string;
     extraHrs: string;
+    subtotal?: number;
     amount: number;
     discount?: number;
     termsAndConditions?: string[];
@@ -148,6 +149,8 @@ export default function QuotationsPage() {
     const [toLocation, setToLocation] = useState('');
     const [vehicleItems, setVehicleItems] = useState<QuotationVehicleItem[]>([createEmptyVehicleRow()]);
     const [discount, setDiscount] = useState('');
+    const [subtotal, setSubtotal] = useState('');
+    const [total, setTotal] = useState('');
     const [termsText, setTermsText] = useState(() => TERMS_AND_CONDITIONS.join('\n'));
 
     // Table & UI state
@@ -163,19 +166,10 @@ export default function QuotationsPage() {
     const [previewItem, setPreviewItem] = useState<QuotationRecord | null>(null);
     const printAreaRef = useRef<HTMLDivElement | null>(null);
 
-    const liveSubtotalAmount = useMemo(() => {
-        return vehicleItems.reduce((sum, item) => {
-            const num = Number(String(item.amount || '').replace(/,/g, ''));
-            return sum + (isNaN(num) ? 0 : num);
-        }, 0);
-    }, [vehicleItems]);
-
     const liveDiscountAmount = useMemo(() => {
         const num = Number(String(discount || '').replace(/,/g, ''));
         return isNaN(num) || num < 0 ? 0 : num;
     }, [discount]);
-
-    const liveTotalAmount = Math.max(0, liveSubtotalAmount - liveDiscountAmount);
 
     const suggestNextQuotationNo = (list: QuotationRecord[]) => {
         let maxNum = 0;
@@ -241,6 +235,8 @@ export default function QuotationsPage() {
         setToLocation('');
         setVehicleItems([createEmptyVehicleRow()]);
         setDiscount('');
+        setSubtotal('');
+        setTotal('');
         setTermsText(TERMS_AND_CONDITIONS.join('\n'));
         setErrorMsg('');
     };
@@ -272,10 +268,12 @@ export default function QuotationsPage() {
             return;
         }
 
-        const subtotalAmount = cleanedItems.reduce((sum, it) => sum + it.amount, 0);
+        const subtotalNum = Number(String(subtotal || '').replace(/,/g, ''));
+        const safeSubtotal = isNaN(subtotalNum) || subtotalNum < 0 ? 0 : subtotalNum;
         const discountNum = Number(String(discount || '').replace(/,/g, ''));
         const safeDiscount = isNaN(discountNum) || discountNum < 0 ? 0 : discountNum;
-        const finalTotal = Math.max(0, subtotalAmount - safeDiscount);
+        const totalNum = Number(String(total || '').replace(/,/g, ''));
+        const finalTotal = isNaN(totalNum) || totalNum < 0 ? 0 : totalNum;
         const parsedTerms = termsText
             .split('\n')
             .map((line) => line.trim())
@@ -302,6 +300,7 @@ export default function QuotationsPage() {
                 vehicle: cleanedItems.map((it) => it.vehicle).join(', '),
                 extraKm: cleanedItems[0].extraKm,
                 extraHrs: cleanedItems[0].extraHrs,
+                subtotal: safeSubtotal,
                 amount: finalTotal,
                 discount: safeDiscount,
                 termsAndConditions: parsedTerms.length > 0 ? parsedTerms : TERMS_AND_CONDITIONS,
@@ -330,6 +329,8 @@ export default function QuotationsPage() {
             const savedRaw: QuotationRecord = await res.json();
             const saved: QuotationRecord = {
                 ...savedRaw,
+                subtotal: savedRaw.subtotal !== undefined ? savedRaw.subtotal : safeSubtotal,
+                amount: savedRaw.amount !== undefined ? savedRaw.amount : finalTotal,
                 discount: savedRaw.discount !== undefined ? savedRaw.discount : safeDiscount,
                 termsAndConditions:
                     Array.isArray(savedRaw.termsAndConditions) && savedRaw.termsAndConditions.length > 0
@@ -373,6 +374,8 @@ export default function QuotationsPage() {
         }));
         setVehicleItems(existingItems.length > 0 ? existingItems : [createEmptyVehicleRow()]);
         setDiscount(item.discount && item.discount > 0 ? String(item.discount) : '');
+        setSubtotal(item.subtotal !== undefined && item.subtotal !== null ? String(item.subtotal) : '');
+        setTotal(item.amount !== undefined && item.amount !== null ? String(item.amount) : '');
         setTermsText(getQuotationTerms(item).join('\n'));
         setErrorMsg('');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -399,9 +402,12 @@ export default function QuotationsPage() {
     const handleDownloadPDF = async (q: QuotationRecord) => {
         const { default: jsPDF } = await import('jspdf');
         const items = getQuotationItems(q);
-        const subtotalAmount = items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+        const subtotalAmount =
+            q.subtotal !== undefined && q.subtotal !== null
+                ? Number(q.subtotal) || 0
+                : items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
         const discountAmount = Math.max(0, Number(q.discount) || 0);
-        const totalAmount = Math.max(0, subtotalAmount - discountAmount);
+        const totalAmount = Math.max(0, Number(q.amount) || 0);
         const termsList = getQuotationTerms(q);
 
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -699,9 +705,12 @@ export default function QuotationsPage() {
     }, [filteredQuotations.length, rowsPerPage, page]);
 
     const previewItems = previewItem ? getQuotationItems(previewItem) : [];
-    const previewSubtotal = previewItems.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+    const previewSubtotal =
+        previewItem && previewItem.subtotal !== undefined && previewItem.subtotal !== null
+            ? Number(previewItem.subtotal) || 0
+            : previewItems.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
     const previewDiscount = Math.max(0, Number(previewItem?.discount) || 0);
-    const previewTotal = Math.max(0, previewSubtotal - previewDiscount);
+    const previewTotal = Math.max(0, Number(previewItem?.amount) || 0);
     const previewTerms = previewItem ? getQuotationTerms(previewItem) : TERMS_AND_CONDITIONS;
 
     return (
@@ -961,9 +970,16 @@ export default function QuotationsPage() {
                             />
 
                             <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-                                <Typography variant="body2" fontWeight={600} color="text.secondary">
-                                    Subtotal: <strong>{formatCurrency(liveSubtotalAmount)}</strong>
-                                </Typography>
+                                <TextField
+                                    label="Subtotal"
+                                    type="number"
+                                    size="small"
+                                    value={subtotal}
+                                    onChange={(e) => setSubtotal(e.target.value)}
+                                    placeholder="0.00"
+                                    inputProps={{ step: '0.01', min: '0' }}
+                                    sx={{ width: { xs: '100%', sm: 170 }, bgcolor: 'background.paper' }}
+                                />
                                 {liveDiscountAmount > 0 && (
                                     <Typography variant="body2" fontWeight={600} sx={{ color: '#dc2626' }}>
                                         Discount: <strong>- {formatCurrency(liveDiscountAmount)}</strong>
@@ -973,14 +989,36 @@ export default function QuotationsPage() {
                                     <Typography variant="body2" fontWeight={700} color="text.secondary">
                                         Total:
                                     </Typography>
-                                    <Chip
-                                        label={formatCurrency(liveTotalAmount)}
+                                    <TextField
+                                        type="number"
+                                        size="small"
+                                        value={total}
+                                        onChange={(e) => setTotal(e.target.value)}
+                                        placeholder="0.00"
+                                        inputProps={{ step: '0.01', min: '0' }}
                                         sx={{
-                                            bgcolor: '#0b2e59',
-                                            color: '#ffffff',
-                                            fontWeight: 800,
-                                            fontSize: '0.95rem',
-                                            px: 1,
+                                            width: { xs: '100%', sm: 160 },
+                                            '& .MuiOutlinedInput-root': {
+                                                bgcolor: '#0b2e59',
+                                                color: '#ffffff',
+                                                fontWeight: 800,
+                                                fontSize: '0.95rem',
+                                                borderRadius: '9999px',
+                                                px: 1,
+                                                '& fieldset': { borderColor: '#0b2e59' },
+                                                '&:hover fieldset': { borderColor: '#082344' },
+                                                '&.Mui-focused fieldset': { borderColor: '#0b2e59' },
+                                                '& input': {
+                                                    textAlign: 'center',
+                                                    py: 0.75,
+                                                    color: '#ffffff',
+                                                    fontWeight: 800,
+                                                },
+                                                '& input::placeholder': {
+                                                    color: 'rgba(255,255,255,0.65)',
+                                                    opacity: 1,
+                                                },
+                                            },
                                         }}
                                     />
                                 </Box>
