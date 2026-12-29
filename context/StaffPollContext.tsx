@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import * as Ably from 'ably';
 import { API_ENDPOINTS } from '@/config/api';
 
 export interface StaffPollLatestBooking {
@@ -54,8 +53,18 @@ export function useStaffPoll() {
     return useContext(StaffPollContext);
 }
 
-const STAFF_CHANNEL = process.env.NEXT_PUBLIC_ABLY_STAFF_CHANNEL || 'senu-staff-notifications';
 const BROADCAST_CHANNEL_NAME = 'senu-staff-realtime-sync';
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(new ArrayBuffer(rawData.length));
+    for (let i = 0; i < rawData.length; i++) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
 
 export function StaffPollProvider({
     enabled,
@@ -69,13 +78,11 @@ export function StaffPollProvider({
     const [unpickedLeadsCount, setUnpickedLeadsCount] = useState(0);
     const [latestBookings, setLatestBookings] = useState<StaffPollLatestBooking[]>([]);
     const [realtimeStatus, setRealtimeStatus] = useState<RealtimeStatus>('idle');
-    const [onlineStaffIds, setOnlineStaffIds] = useState<Set<string>>(new Set());
+    const [onlineStaffIds] = useState<Set<string>>(new Set());
 
     const inFlightRef = useRef<boolean>(false);
     const seenEventIdsRef = useRef<Set<string>>(new Set());
     const broadcastRef = useRef<BroadcastChannel | null>(null);
-    const hasConnectedOnceRef = useRef<boolean>(false);
-    const needsReconcileRef = useRef<boolean>(false);
 
     const applyCounts = useCallback((counts?: StaffCountsPayload) => {
         if (!counts) return;
@@ -102,7 +109,7 @@ export function StaffPollProvider({
 
     /**
      * Hydrates authoritative state from MongoDB (used ONLY on initial mount,
-     * after reconnect recovery, or explicit manual refreshNow).
+     * reconnect after offline, or explicit manual refreshNow).
      */
     const hydrateSnapshot = useCallback(async () => {
         if (!enabled || inFlightRef.current) return;
@@ -127,7 +134,7 @@ export function StaffPollProvider({
             }
         } catch (err) {
             if (err instanceof TypeError && err.message === 'Failed to fetch') return;
-            console.warn('[Realtime] Snapshot hydration failed:', err);
+            console.warn('[WebPush] Snapshot hydration failed:', err);
         } finally {
             inFlightRef.current = false;
         }
@@ -170,164 +177,136 @@ export function StaffPollProvider({
         };
     }, [enabled, applyCounts]);
 
-    // Main lifecycle: 1) Initial hydration from MongoDB, 2) Ably Realtime subscription + Presence
+    // Main lifecycle: 1) Initial hydration from MongoDB, 2) Browser Web Push via Service Worker (zero polling, zero Ably)
     useEffect(() => {
-        if (!enabled) {
+        if (!enabled || typeof window === 'undefined') {
             setRealtimeStatus('idle');
             return;
         }
 
         let isMounted = true;
-        let realtimeClient: Ably.Realtime | null = null;
-        let channel: Ably.RealtimeChannel | null = null;
 
         // 1. Initial hydration from MongoDB (once on mount)
         hydrateSnapshot();
 
-        // 2. Establish authenticated Ably Realtime connection
-        const token = typeof window !== 'undefined' ? localStorage.getItem('staffToken') : null;
-        if (!token) {
-            setRealtimeStatus('failed');
-            return;
-        }
+        // 2. Listen for push events forwarded by /sw.js
+        const handleServiceWorkerMessage = (event: MessageEvent) => {
+            if (!isMounted) return;
+            const data = event.data;
+            if (!data || data.type !== 'SENU_PUSH_EVENT' || !data.payload) return;
 
-        let staffProfile: { _id?: string; id?: string; email?: string; username?: string; fullName?: string } = {};
-        try {
-            const userStr = localStorage.getItem('staffUser');
-            if (userStr) {
-                staffProfile = JSON.parse(userStr);
+            const payload = data.payload;
+            const eventId = payload.eventId;
+
+            if (eventId) {
+                if (seenEventIdsRef.current.has(eventId)) return;
+                seenEventIdsRef.current.add(eventId);
+                if (seenEventIdsRef.current.size > 200) {
+                    const first = seenEventIdsRef.current.values().next().value;
+                    if (first) seenEventIdsRef.current.delete(first);
+                }
             }
-        } catch (_) {}
 
-        setRealtimeStatus('connecting');
-
-        try {
-            realtimeClient = new Ably.Realtime({
-                authUrl: `${API_ENDPOINTS.AUTH}/ably-token`,
-                authMethod: 'GET',
-                authHeaders: {
-                    Authorization: `Bearer ${token}`,
-                },
-                echoMessages: false,
-                disconnectedRetryTimeout: 15000,
-                suspendedRetryTimeout: 30000,
-            });
-
-            const syncPresenceMembers = async () => {
-                if (!channel || !isMounted) return;
+            if (payload.counts) {
+                applyCounts(payload.counts);
                 try {
-                    const members = await channel.presence.get();
-                    if (!isMounted) return;
-                    const nextSet = new Set<string>();
-                    for (const m of members) {
-                        if (m.clientId) nextSet.add(String(m.clientId).toLowerCase());
-                        if (m.data?.staffId) nextSet.add(String(m.data.staffId).toLowerCase());
-                        if (m.data?.email) nextSet.add(String(m.data.email).toLowerCase());
-                        if (m.data?.username) nextSet.add(String(m.data.username).toLowerCase());
-                    }
-                    setOnlineStaffIds(nextSet);
+                    broadcastRef.current?.postMessage({
+                        type: 'counts',
+                        counts: payload.counts,
+                    });
                 } catch (_) {}
-            };
+            }
 
-            realtimeClient.connection.on('connected', () => {
-                if (!isMounted) return;
-                setRealtimeStatus('connected');
+            // Only booking.created pushes to latestBookings (triggers BookingNotification banner + sound)
+            if (payload.eventName === 'booking.created' && payload.booking) {
+                prependBooking(payload.booking);
+            }
+        };
 
-                // Reconcile state with MongoDB if recovering from a disconnect
-                if (hasConnectedOnceRef.current && needsReconcileRef.current) {
-                    needsReconcileRef.current = false;
-                    hydrateSnapshot();
-                }
-                hasConnectedOnceRef.current = true;
-
-                // Enter Ably Presence so staff online/offline status stays live without 60s polling
-                if (channel) {
-                    channel.presence
-                        .enter({
-                            staffId: staffProfile._id || staffProfile.id || undefined,
-                            email: staffProfile.email || undefined,
-                            username: staffProfile.username || undefined,
-                            fullName: staffProfile.fullName || undefined,
-                        })
-                        .then(() => syncPresenceMembers())
-                        .catch((err) => {
-                            console.warn('[Realtime] Presence enter failed:', err?.message || err);
-                        });
-                }
-            });
-
-            realtimeClient.connection.on('disconnected', () => {
-                if (!isMounted) return;
-                needsReconcileRef.current = true;
-                setRealtimeStatus('disconnected');
-            });
-
-            realtimeClient.connection.on('suspended', () => {
-                if (!isMounted) return;
-                needsReconcileRef.current = true;
-                setRealtimeStatus('disconnected');
-            });
-
-            realtimeClient.connection.on('failed', (stateChange) => {
-                if (!isMounted) return;
-                needsReconcileRef.current = true;
-                setRealtimeStatus('failed');
-                console.warn(
-                    '[Realtime] Ably connection failed (no fallback polling will start):',
-                    stateChange?.reason?.message || stateChange?.reason
-                );
-            });
-
-            channel = realtimeClient.channels.get(STAFF_CHANNEL);
-
-            const handleMessage = (message: Ably.InboundMessage) => {
-                if (!isMounted) return;
-                const payload = message.data || {};
-                const eventId = payload.eventId || message.id;
-
-                if (eventId) {
-                    if (seenEventIdsRef.current.has(eventId)) return;
-                    seenEventIdsRef.current.add(eventId);
-                    if (seenEventIdsRef.current.size > 200) {
-                        const first = seenEventIdsRef.current.values().next().value;
-                        if (first) seenEventIdsRef.current.delete(first);
-                    }
-                }
-
-                if (payload.counts) {
-                    applyCounts(payload.counts);
-                }
-
-                // Only booking.created pushes to latestBookings (never contact.created!)
-                if (message.name === 'booking.created' && payload.booking) {
-                    prependBooking(payload.booking);
-                }
-            };
-
-            channel.subscribe('booking.created', handleMessage);
-            channel.subscribe('booking.updated', handleMessage);
-            channel.subscribe('contact.created', handleMessage);
-            channel.subscribe('contact.updated', handleMessage);
-            channel.subscribe('notifications.cleared', handleMessage);
-            channel.subscribe('vehicle-registration.updated', handleMessage);
-
-            channel.presence.subscribe(['enter', 'leave', 'present', 'update'], () => {
-                syncPresenceMembers();
-            });
-        } catch (err: any) {
-            console.warn('[Realtime] Failed to initialize Ably client:', err?.message || err);
-            setRealtimeStatus('failed');
+        const hasServiceWorker = 'serviceWorker' in navigator;
+        if (hasServiceWorker) {
+            navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
         }
+
+        // 3. Register Service Worker and subscribe to Browser Web Push
+        const setupWebPush = async () => {
+            if (!hasServiceWorker || !('PushManager' in window) || !('Notification' in window)) {
+                if (isMounted) setRealtimeStatus('disconnected');
+                return;
+            }
+
+            const token = localStorage.getItem('staffToken');
+            if (!token) {
+                if (isMounted) setRealtimeStatus('failed');
+                return;
+            }
+
+            if (isMounted) setRealtimeStatus('connecting');
+
+            try {
+                const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                await navigator.serviceWorker.ready;
+
+                let permission = Notification.permission;
+                if (permission === 'default') {
+                    permission = await Notification.requestPermission();
+                }
+
+                if (permission !== 'granted') {
+                    if (isMounted) setRealtimeStatus('disconnected');
+                    return;
+                }
+
+                // Fetch VAPID public key from backend
+                const keyRes = await fetch(`${API_ENDPOINTS.AUTH}/push-public-key`, {
+                    method: 'GET',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+
+                if (!keyRes.ok) {
+                    if (isMounted) setRealtimeStatus('failed');
+                    return;
+                }
+
+                const { publicKey } = await keyRes.json();
+                if (!publicKey) {
+                    if (isMounted) setRealtimeStatus('failed');
+                    return;
+                }
+
+                let subscription = await registration.pushManager.getSubscription();
+                if (!subscription) {
+                    subscription = await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(publicKey),
+                    });
+                }
+
+                // Register/refresh subscription on backend (upsert by endpoint)
+                const subRes = await fetch(`${API_ENDPOINTS.AUTH}/push-subscribe`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ subscription: subscription.toJSON() }),
+                });
+
+                if (isMounted) {
+                    setRealtimeStatus(subRes.ok ? 'connected' : 'failed');
+                }
+            } catch (err: any) {
+                console.warn('[WebPush] Subscription setup failed:', err?.message || err);
+                if (isMounted) setRealtimeStatus('failed');
+            }
+        };
+
+        setupWebPush();
 
         // Reconcile once when browser regains internet connectivity
         const handleOnline = () => {
             if (!isMounted) return;
             hydrateSnapshot();
-            if (realtimeClient && realtimeClient.connection.state !== 'connected') {
-                try {
-                    realtimeClient.connect();
-                } catch (_) {}
-            }
         };
 
         window.addEventListener('online', handleOnline);
@@ -335,17 +314,8 @@ export function StaffPollProvider({
         return () => {
             isMounted = false;
             window.removeEventListener('online', handleOnline);
-            if (channel) {
-                try {
-                    channel.presence.leave().catch(() => {});
-                    channel.presence.unsubscribe();
-                    channel.unsubscribe();
-                } catch (_) {}
-            }
-            if (realtimeClient) {
-                try {
-                    realtimeClient.close();
-                } catch (_) {}
+            if (hasServiceWorker) {
+                navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage);
             }
         };
     }, [enabled, hydrateSnapshot, applyCounts, prependBooking]);
